@@ -22,43 +22,47 @@ internal class SettingsRepository(
 
     private fun loadSettingsSync(): KonitorUiSettings = runCatching {
         KonitorUiSettings(
-        showCpu                          = store.getBoolean("show_cpu", true),
-        showFps                          = store.getBoolean("show_fps", true),
-        showMemory                       = store.getBoolean("show_memory", true),
-        showNetwork                      = store.getBoolean("show_network", true),
-        showIssues                       = store.getBoolean("show_issues", true),
-        showJank                         = store.getBoolean("show_jank", false),
-        showGc                           = store.getBoolean("show_gc", false),
-        showThermal                      = store.getBoolean("show_thermal", false),
-        showGpu                          = store.getBoolean("show_gpu", true),
-        cpuEnabled                       = store.getBoolean("cpu_enabled", true),
-        fpsEnabled                       = store.getBoolean("fps_enabled", true),
-        memoryEnabled                    = store.getBoolean("memory_enabled", true),
-        networkEnabled                   = store.getBoolean("network_enabled", true),
-        issuesEnabled                    = store.getBoolean("issues_enabled", true),
-        jankEnabled                      = store.getBoolean("jank_enabled", false),
-        gcEnabled                        = store.getBoolean("gc_enabled", false),
-        thermalEnabled                   = store.getBoolean("thermal_enabled", false),
-        gpuEnabled                       = store.getBoolean("gpu_enabled", true),
-        cpuIntervalMs                    = store.getLong("cpu_interval_ms", 1_000L),
-        memoryIntervalMs                 = store.getLong("memory_interval_ms", 1_000L),
-        networkIntervalMs                = store.getLong("network_interval_ms", 1_000L),
-        issuesIntervalMs                 = store.getLong("issues_interval_ms", 1_000L),
-        slowSpanEnabled                  = store.getBoolean("slow_span_enabled", true),
-        slowSpanThresholdMs              = store.getLong("slow_span_threshold_ms", 1_000L),
-        droppedFramesEnabled             = store.getBoolean("dropped_frames_enabled", true),
-        droppedFrameThresholdMs          = store.getLong("dropped_frame_threshold_ms", 32L),
+        showCpu = store.getBoolean("show_cpu", true),
+        showFps = store.getBoolean("show_fps", true),
+        showMemory = store.getBoolean("show_memory", true),
+        showNetwork = store.getBoolean("show_network", true),
+        showIssues = store.getBoolean("show_issues", true),
+        showJank = store.getBoolean("show_jank", false),
+        showGc = store.getBoolean("show_gc", false),
+        showThermal = store.getBoolean("show_thermal", false),
+        showGpu = store.getBoolean("show_gpu", true),
+        cpuEnabled = store.getBoolean("cpu_enabled", true),
+        fpsEnabled = store.getBoolean("fps_enabled", true),
+        memoryEnabled = store.getBoolean("memory_enabled", true),
+        networkEnabled = store.getBoolean("network_enabled", true),
+        issuesEnabled = store.getBoolean("issues_enabled", true),
+        jankEnabled = store.getBoolean("jank_enabled", false),
+        gcEnabled = store.getBoolean("gc_enabled", false),
+        thermalEnabled = store.getBoolean("thermal_enabled", false),
+        gpuEnabled = store.getBoolean("gpu_enabled", true),
+        cpuIntervalMs = store.getLong("cpu_interval_ms", 1_000L),
+        memoryIntervalMs = store.getLong("memory_interval_ms", 1_000L),
+        networkIntervalMs = store.getLong("network_interval_ms", 1_000L),
+        issuesIntervalMs = store.getLong("issues_interval_ms", 1_000L),
+        slowSpanEnabled = store.getBoolean("slow_span_enabled", true),
+        slowSpanThresholdMs = store.getLong("slow_span_threshold_ms", 1_000L),
+        droppedFramesEnabled = store.getBoolean("dropped_frames_enabled", true),
+        droppedFrameThresholdMs = store.getLong("dropped_frame_threshold_ms", 32L),
         droppedFrameConsecutiveThreshold = store.getInt("dropped_frame_consecutive", 3),
-        crashEnabled                     = store.getBoolean("crash_enabled", true),
-        memoryPressureEnabled            = store.getBoolean("mem_pressure_enabled", true),
-        memPressureWarningPct            = store.getFloat("mem_pressure_warning_pct", 0.80f),
-        memPressureCriticalPct           = store.getFloat("mem_pressure_critical_pct", 0.95f),
-        anrEnabled                       = store.getBoolean("anr_enabled", true),
-        anrThresholdMs                   = store.getLong("anr_threshold_ms", 5_000L),
-        slowStartEnabled                 = store.getBoolean("slow_start_enabled", true),
-        slowStartColdThresholdMs         = store.getLong("slow_start_cold_ms", 2_000L),
-        slowStartWarmThresholdMs         = store.getLong("slow_start_warm_ms", 800L),
-        isDarkTheme                      = store.getBoolean("is_dark_theme", true)
+        crashEnabled = store.getBoolean("crash_enabled", true),
+        memoryPressureEnabled = store.getBoolean("mem_pressure_enabled", true),
+        memPressureWarningPct = store.getFloat("mem_pressure_warning_pct", 0.80f),
+        memPressureCriticalPct = store.getFloat("mem_pressure_critical_pct", 0.95f),
+        anrEnabled = store.getBoolean("anr_enabled", true),
+        anrThresholdMs = store.getLong("anr_threshold_ms", 5_000L),
+        slowStartEnabled = store.getBoolean("slow_start_enabled", true),
+        slowStartColdThresholdMs = store.getLong("slow_start_cold_ms", 2_000L),
+        slowStartWarmThresholdMs = store.getLong("slow_start_warm_ms", 800L),
+        isDarkTheme = store.getBoolean("is_dark_theme", true),
+        notificationEnabled = store.getBoolean("notification_enabled", true),
+        notificationTab = runCatching {
+            NotificationTab.valueOf(store.getString("notification_tab", NotificationTab.ACTIVITY.name))
+        }.getOrDefault(NotificationTab.ACTIVITY)
         )
     }.getOrDefault(KonitorUiSettings())
 
@@ -109,6 +113,8 @@ internal class SettingsRepository(
         store.putLong("slow_start_cold_ms", s.slowStartColdThresholdMs)
         store.putLong("slow_start_warm_ms", s.slowStartWarmThresholdMs)
         store.putBoolean("is_dark_theme", s.isDarkTheme)
+        store.putBoolean("notification_enabled", s.notificationEnabled)
+        store.putString("notification_tab", s.notificationTab.name)
     }
 
     /**

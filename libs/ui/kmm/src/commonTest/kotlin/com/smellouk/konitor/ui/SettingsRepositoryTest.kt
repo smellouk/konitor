@@ -146,6 +146,42 @@ class SettingsRepositoryTest {
             val restored = repo2.loadSettings()
             assertEquals(3_000L, restored.cpuIntervalMs)
         }
+
+    // ── Phase 27 — Notification fields ────────────────────────────────────────
+
+    @Test
+    fun `default settings should have notificationEnabled true`() {
+        assertEquals(true, classToTest.settings.value.notificationEnabled)
+        assertEquals(NotificationTab.ACTIVITY, classToTest.settings.value.notificationTab)
+    }
+
+    @Test
+    fun `updateSettings should persist notificationEnabled change`() = runTest(testScheduler) {
+        classToTest.updateSettings(classToTest.settings.value.copy(notificationEnabled = false))
+        advanceUntilIdle()
+        assertFalse(fakeStore.getBoolean("notification_enabled", true))
+    }
+
+    @Test
+    fun `updateSettings should persist notificationTab change`() = runTest(testScheduler) {
+        classToTest.updateSettings(classToTest.settings.value.copy(notificationTab = NotificationTab.ISSUES))
+        advanceUntilIdle()
+        assertEquals("ISSUES", fakeStore.getString("notification_tab", NotificationTab.ACTIVITY.name))
+    }
+
+    @Test
+    fun `second instance reads notificationTab written by first instance`() = runTest(testScheduler) {
+        val sharedMap = mutableMapOf<String, Any>()
+        val sharedStore = FakePreferencesStore(sharedMap)
+        val repo1 = createSettingsRepository(sharedStore, testDispatcher)
+        val repo2 = createSettingsRepository(sharedStore, testDispatcher)
+
+        repo1.updateSettings(repo1.settings.value.copy(notificationTab = NotificationTab.EVENTS))
+        advanceUntilIdle()
+
+        val restored = repo2.loadSettings()
+        assertEquals(NotificationTab.EVENTS, restored.notificationTab)
+    }
 }
 
 // ── Factory helpers ───────────────────────────────────────────────────────────
