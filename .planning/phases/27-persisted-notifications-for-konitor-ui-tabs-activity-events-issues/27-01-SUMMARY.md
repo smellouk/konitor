@@ -146,3 +146,14 @@ No new security-relevant surface introduced by this plan. All additions are inte
 ---
 *Phase: 27-persisted-notifications-for-konitor-ui-tabs-activity-events-issues*
 *Completed: 2026-05-04*
+
+## Self-Check: PASSED
+
+- FOUND: NotificationTab.kt
+- FOUND: NotificationContentBuilder.kt
+- FOUND: NotificationContentBuilderTest.kt
+- FOUND: 27-01-SUMMARY.md
+- FOUND: commit 1c7add4 (Task 1)
+- FOUND: commit e8fd901 (Task 2)
+- FOUND: commit 8b2f2ef (Task 3)
+- FOUND: commit bfb9228 (SUMMARY docs)
