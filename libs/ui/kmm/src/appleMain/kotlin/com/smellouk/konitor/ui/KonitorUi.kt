@@ -67,6 +67,9 @@ actual object KonitorUi {
     private val scope = CoroutineScope(Dispatchers.Main + SupervisorJob())
     private var autoCollapseJob: Job? = null
 
+    // Phase 27 (D-11/D-21): persistent notification manager for iOS + macOS.
+    private var notificationManager: KonitorNotificationManager? = null
+
     actual fun configure(block: KonitorUiConfig.() -> Unit) {
         config = KonitorUiConfig().apply(block)
     }
@@ -158,11 +161,19 @@ actual object KonitorUi {
         chipWindow = window
         chipVC = vc
 
+        // D-11/D-21: start persistent notification — uses repo's state and settings StateFlows.
+        notificationManager = KonitorNotificationManager().also {
+            it.start(repo.state, repo.settings)
+        }
+
         startShakeDetection()
     }
 
     actual fun detach() {
         autoCollapseJob?.cancel()
+        // D-11: cancel persistent notification before tearing down repository.
+        notificationManager?.clear()
+        notificationManager = null
         stopShakeDetection()
         chipWindow?.setHidden(true)
         chipWindow?.rootViewController = null
