@@ -58,7 +58,11 @@ internal class SettingsRepository(
         slowStartEnabled                 = store.getBoolean("slow_start_enabled", true),
         slowStartColdThresholdMs         = store.getLong("slow_start_cold_ms", 2_000L),
         slowStartWarmThresholdMs         = store.getLong("slow_start_warm_ms", 800L),
-        isDarkTheme                      = store.getBoolean("is_dark_theme", true)
+        isDarkTheme                      = store.getBoolean("is_dark_theme", true),
+        notificationEnabled              = store.getBoolean("notification_enabled", true),
+        notificationTab                  = runCatching {
+            NotificationTab.valueOf(store.getString("notification_tab", NotificationTab.ACTIVITY.name))
+        }.getOrDefault(NotificationTab.ACTIVITY)
         )
     }.getOrDefault(KonitorUiSettings())
 
@@ -109,6 +113,8 @@ internal class SettingsRepository(
         store.putLong("slow_start_cold_ms", s.slowStartColdThresholdMs)
         store.putLong("slow_start_warm_ms", s.slowStartWarmThresholdMs)
         store.putBoolean("is_dark_theme", s.isDarkTheme)
+        store.putBoolean("notification_enabled", s.notificationEnabled)
+        store.putString("notification_tab", s.notificationTab.name)
     }
 
     /**
