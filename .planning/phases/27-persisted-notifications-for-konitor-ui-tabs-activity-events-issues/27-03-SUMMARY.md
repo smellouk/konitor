@@ -143,3 +143,12 @@ No new security-relevant surface beyond what the plan's threat model covers. T-2
 ---
 *Phase: 27-persisted-notifications-for-konitor-ui-tabs-activity-events-issues*
 *Completed: 2026-05-04*
+
+## Self-Check: PASSED
+
+- FOUND: KonitorNotificationManager.kt
+- FOUND: KonitorNotificationManagerTvos.kt
+- FOUND: 27-03-SUMMARY.md
+- FOUND: commit c6d963c (Task 1)
+- FOUND: commit 492bcec (Task 2)
+- FOUND: commit ae8d8cb (Task 3)
