@@ -1,17 +1,26 @@
 package com.smellouk.konitor.ui.compose
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.smellouk.konitor.ui.KonitorUiSettings
 import com.smellouk.konitor.ui.KonitorUiState
+import com.smellouk.konitor.ui.NotificationTab
 
 @Composable
 internal fun SettingsTab(
@@ -36,6 +45,8 @@ internal fun SettingsTab(
                 )
             }
         }
+
+        NotificationsSection(cfg, onSettingsChange)
 
         EngineSection(
             running = s.engineRunning,
@@ -267,6 +278,70 @@ private fun IssuesSubConfig(cfg: KonitorUiSettings, onChange: (KonitorUiSettings
                 selected = cfg.slowStartWarmThresholdMs,
                 onSelect = { onChange(cfg.copy(slowStartWarmThresholdMs = it)) }
             )
+        }
+    }
+}
+
+@Composable
+private fun NotificationsSection(
+    cfg: KonitorUiSettings,
+    onSettingsChange: (KonitorUiSettings) -> Unit
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        SectionLabel("NOTIFICATIONS")
+
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(10.dp))
+                .background(KonitorTheme.BASE)
+                .border(
+                    0.5.dp,
+                    if (cfg.notificationEnabled) KonitorTheme.BLUE.copy(alpha = 0.3f) else KonitorTheme.BORDER,
+                    RoundedCornerShape(10.dp)
+                )
+        ) {
+            // Toggle row (D-04)
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 12.dp, vertical = 8.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = "Show notification",
+                    color = KonitorTheme.SUBTEXT,
+                    fontSize = 13.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    modifier = Modifier.weight(1f)
+                )
+                KonitorSwitch(
+                    checked = cfg.notificationEnabled,
+                    color = KonitorTheme.BLUE,
+                    onCheckedChange = { onSettingsChange(cfg.copy(notificationEnabled = it)) }
+                )
+            }
+
+            // Tab selector (visible only when enabled — D-04)
+            if (cfg.notificationEnabled) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .background(KonitorTheme.SURFACE1)
+                        .padding(horizontal = 12.dp, vertical = 8.dp)
+                ) {
+                    OptionRow(
+                        label = "Tab",
+                        options = listOf(
+                            NotificationTab.ACTIVITY to "Activity",
+                            NotificationTab.EVENTS to "Events",
+                            NotificationTab.ISSUES to "Issues"
+                        ),
+                        selected = cfg.notificationTab,
+                        onSelect = { onSettingsChange(cfg.copy(notificationTab = it)) }
+                    )
+                }
+            }
         }
     }
 }
