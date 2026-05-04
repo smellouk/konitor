@@ -67,6 +67,8 @@ android {
             // Prevents RuntimeException("Method not mocked") when JVM unit tests call
             // Android framework methods (e.g., SystemClock.elapsedRealtimeNanos()).
             isReturnDefaultValues = true
+            // Enable Robolectric for @RunWith(AndroidJUnit4::class) tests.
+            isIncludeAndroidResources = true
         }
     }
 }
@@ -114,6 +116,10 @@ kotlin {
         }
         getByName("androidUnitTest").dependencies {
             implementation(kotlin("test-junit"))
+            implementation(libs.androidx.test.core)
+            implementation(libs.androidx.test.ext.junit)
+            implementation(libs.robolectric)
+            implementation(libs.kotlinx.coroutines.test)
         }
     }
 }

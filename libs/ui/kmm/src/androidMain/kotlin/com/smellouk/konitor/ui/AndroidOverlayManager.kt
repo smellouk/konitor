@@ -98,10 +98,20 @@ internal class AndroidOverlayManager(
             shakeDetector = ShakeDetector(app) { expandChip() }
             shakeDetector?.start()
         }
+        // D-11/D-23: start foreground service for persistent notification.
+        // Foreground service status lets setColorized(true) color the full notification
+        // background (including system header) on all API levels. TV excluded (D-23).
+        if (!isLeanback) {
+            KonitorServiceBridge.state = state
+            KonitorServiceBridge.settings = settings
+            KonitorMonitorService.start(app)
+        }
     }
 
     fun hide() {
         mainHandler.removeCallbacks(autoCollapseRunnable)
+        // D-11: stop foreground service — service.onDestroy() clears the notification.
+        KonitorMonitorService.stop(app)
         shakeDetector?.stop()
         shakeDetector = null
         app.unregisterActivityLifecycleCallbacks(lifecycleCallbacks)

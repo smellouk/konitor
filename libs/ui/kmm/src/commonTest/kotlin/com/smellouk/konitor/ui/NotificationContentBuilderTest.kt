@@ -5,6 +5,7 @@ import com.smellouk.konitor.issues.IssueType
 import com.smellouk.konitor.issues.Severity
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertIs
 import kotlin.test.assertTrue
 
 @Suppress("IllegalIdentifier")
@@ -19,11 +20,7 @@ class NotificationContentBuilderTest {
     )
     private val baseSettings = KonitorUiSettings()
 
-    // ── NotificationTab enum (D-03) ───────────────────────────────────────────
-    // These assertions cover the D-03 enum shape and replace the
-    // formerly-separate NotificationTabTest.kt Wave 0 stub. Folded into this
-    // file because there is exactly one builder consumer of the enum and the
-    // builder's `when` dispatch already exercises all three values.
+    // ── NotificationTab enum ──────────────────────────────────────────────────
 
     @Test
     fun `NotificationTab has exactly three values in declared order`() {
@@ -40,157 +37,217 @@ class NotificationContentBuilderTest {
         assertEquals(NotificationTab.ISSUES, NotificationTab.valueOf("ISSUES"))
     }
 
+    // ── NotificationContent shape ─────────────────────────────────────────────
+
+    @Test
+    fun `build returns title Konitor`() {
+        val content = NotificationContentBuilder.build(baseState, baseSettings)
+        assertEquals("Konitor", content.title)
+    }
+
+    @Test
+    fun `subtitle contains tab name with bullet`() {
+        val act = NotificationContentBuilder.build(baseState, baseSettings.copy(notificationTab = NotificationTab.ACTIVITY))
+        val evt = NotificationContentBuilder.build(baseState, baseSettings.copy(notificationTab = NotificationTab.EVENTS))
+        val iss = NotificationContentBuilder.build(baseState, baseSettings.copy(notificationTab = NotificationTab.ISSUES))
+        assertEquals("● Activity", act.subtitle)
+        assertEquals("● Events", evt.subtitle)
+        assertEquals("● Issues", iss.subtitle)
+    }
+
     // ── ACTIVITY tab ──────────────────────────────────────────────────────────
 
     @Test
-    fun `activity text includes cpu fps memory in order`() {
+    fun `activity produces Metric lines for enabled modules in order`() {
         val cfg = baseSettings.copy(
             notificationTab = NotificationTab.ACTIVITY,
             cpuEnabled = true, fpsEnabled = true, memoryEnabled = true,
             networkEnabled = false, gpuEnabled = false
         )
-        assertEquals("23% CPU • 60 FPS • 412 MB", NotificationContentBuilder.buildText(baseState, cfg))
+        val lines = NotificationContentBuilder.build(baseState, cfg).lines
+        assertEquals(3, lines.size)
+        lines.forEach { assertIs<NotificationLine.Metric>(it) }
+        assertEquals("CPU", (lines[0] as NotificationLine.Metric).label)
+        assertEquals("FPS", (lines[1] as NotificationLine.Metric).label)
+        assertEquals("RAM", (lines[2] as NotificationLine.Metric).label)
     }
 
     @Test
-    fun `activity text includes all five modules in order`() {
+    fun `activity metric values are formatted correctly`() {
         val cfg = baseSettings.copy(
             notificationTab = NotificationTab.ACTIVITY,
             cpuEnabled = true, fpsEnabled = true, memoryEnabled = true,
             networkEnabled = true, gpuEnabled = true
         )
-        assertEquals(
-            "23% CPU • 60 FPS • 412 MB • 1.2 MB/s • 45% GPU",
-            NotificationContentBuilder.buildText(baseState, cfg)
-        )
+        val lines = NotificationContentBuilder.build(baseState, cfg).lines
+            .filterIsInstance<NotificationLine.Metric>()
+        assertEquals(5, lines.size)
+        assertEquals("23%", lines[0].value) // CPU
+        assertEquals("60", lines[1].value) // FPS
+        assertEquals("412 MB", lines[2].value) // RAM
+        assertEquals("1.2 MB/s", lines[3].value) // Net
+        assertEquals("45%", lines[4].value) // GPU
     }
 
     @Test
-    fun `activity text returns fallback when all modules disabled`() {
+    fun `activity metric colors match palette`() {
+        val cfg = baseSettings.copy(
+            notificationTab = NotificationTab.ACTIVITY,
+            cpuEnabled = true, fpsEnabled = true, memoryEnabled = true,
+            networkEnabled = true, gpuEnabled = true
+        )
+        val lines = NotificationContentBuilder.build(baseState, cfg).lines
+            .filterIsInstance<NotificationLine.Metric>()
+        assertEquals(NotificationLine.COLOR_BLUE, lines[0].colorArgb) // CPU
+        assertEquals(NotificationLine.COLOR_GREEN, lines[1].colorArgb) // FPS
+        assertEquals(NotificationLine.COLOR_PEACH, lines[2].colorArgb) // RAM
+        assertEquals(NotificationLine.COLOR_TEAL, lines[3].colorArgb) // Net
+        assertEquals(NotificationLine.COLOR_MAUVE, lines[4].colorArgb) // GPU
+    }
+
+    @Test
+    fun `activity filledSegs are clamped 0-5`() {
+        val cfg = baseSettings.copy(
+            notificationTab = NotificationTab.ACTIVITY,
+            cpuEnabled = true, fpsEnabled = true, memoryEnabled = true,
+            networkEnabled = true, gpuEnabled = true
+        )
+        val lines = NotificationContentBuilder.build(baseState, cfg).lines
+            .filterIsInstance<NotificationLine.Metric>()
+        lines.forEach { m ->
+            assertTrue(m.filledSegs in 0..5, "filledSegs out of range for ${m.label}: ${m.filledSegs}")
+        }
+    }
+
+    @Test
+    fun `activity returns No data when all modules disabled`() {
         val cfg = baseSettings.copy(
             notificationTab = NotificationTab.ACTIVITY,
             cpuEnabled = false, fpsEnabled = false, memoryEnabled = false,
             networkEnabled = false, gpuEnabled = false
         )
-        assertEquals("No metrics enabled", NotificationContentBuilder.buildText(baseState, cfg))
+        val lines = NotificationContentBuilder.build(baseState, cfg).lines
+        assertEquals(1, lines.size)
+        assertEquals("No data", (lines[0] as NotificationLine.Text).text)
     }
 
     @Test
-    fun `activity text skips cpu when cpuUnsupported even if cpuEnabled`() {
+    fun `activity skips cpu when cpuUnsupported`() {
         val state = baseState.copy(cpuUnsupported = true)
         val cfg = baseSettings.copy(
             notificationTab = NotificationTab.ACTIVITY,
             cpuEnabled = true, fpsEnabled = true, memoryEnabled = false,
             networkEnabled = false, gpuEnabled = false
         )
-        assertEquals("60 FPS", NotificationContentBuilder.buildText(state, cfg))
+        val lines = NotificationContentBuilder.build(state, cfg).lines
+        assertEquals(1, lines.size)
+        assertEquals("FPS", (lines[0] as NotificationLine.Metric).label)
     }
 
     @Test
-    fun `activity text skips network when networkUnsupported even if networkEnabled`() {
-        val state = baseState.copy(networkUnsupported = true)
-        val cfg = baseSettings.copy(
-            notificationTab = NotificationTab.ACTIVITY,
-            cpuEnabled = false, fpsEnabled = false, memoryEnabled = false,
-            networkEnabled = true, gpuEnabled = false
-        )
-        assertEquals("No metrics enabled", NotificationContentBuilder.buildText(state, cfg))
-    }
-
-    @Test
-    fun `activity text skips gpu when gpuUnsupported`() {
+    fun `activity skips gpu when gpuUnsupported`() {
         val state = baseState.copy(gpuUnsupported = true)
         val cfg = baseSettings.copy(
             notificationTab = NotificationTab.ACTIVITY,
             cpuEnabled = false, fpsEnabled = false, memoryEnabled = false,
             networkEnabled = false, gpuEnabled = true
         )
-        assertEquals("No metrics enabled", NotificationContentBuilder.buildText(state, cfg))
+        val lines = NotificationContentBuilder.build(state, cfg).lines
+        assertEquals("No data", (lines[0] as NotificationLine.Text).text)
     }
 
     @Test
-    fun `activity text skips gpu when gpuUtilization is negative`() {
+    fun `activity skips gpu when gpuUtilization is negative`() {
         val state = baseState.copy(gpuUtilization = -1f)
         val cfg = baseSettings.copy(
             notificationTab = NotificationTab.ACTIVITY,
             cpuEnabled = false, fpsEnabled = false, memoryEnabled = false,
             networkEnabled = false, gpuEnabled = true
         )
-        assertEquals("No metrics enabled", NotificationContentBuilder.buildText(state, cfg))
+        val lines = NotificationContentBuilder.build(state, cfg).lines
+        assertEquals("No data", (lines[0] as NotificationLine.Text).text)
     }
 
     // ── EVENTS tab ────────────────────────────────────────────────────────────
 
     @Test
-    fun `events text returns fallback when no events`() {
+    fun `events returns No data when empty`() {
         val cfg = baseSettings.copy(notificationTab = NotificationTab.EVENTS)
-        val state = baseState.copy(events = emptyList())
-        assertEquals("No events logged", NotificationContentBuilder.buildText(state, cfg))
+        val lines = NotificationContentBuilder.build(baseState.copy(events = emptyList()), cfg).lines
+        assertEquals("No data", (lines[0] as NotificationLine.Text).text)
     }
 
     @Test
-    fun `events text includes count and last name and duration`() {
+    fun `events returns count and last event with duration`() {
         val cfg = baseSettings.copy(notificationTab = NotificationTab.EVENTS)
         val state = baseState.copy(events = listOf(
             EventEntry("first", null, 0L),
             EventEntry("second", null, 0L),
             EventEntry("my_api_call", 42L, 0L)
         ))
-        assertEquals("3 events • Last: my_api_call (42 ms)", NotificationContentBuilder.buildText(state, cfg))
+        val lines = NotificationContentBuilder.build(state, cfg).lines
+        assertEquals(2, lines.size)
+        assertEquals("3 events", (lines[0] as NotificationLine.Text).text)
+        assertEquals("Last: my_api_call (42 ms)", (lines[1] as NotificationLine.Text).text)
     }
 
     @Test
-    fun `events text omits duration when null`() {
+    fun `events omits duration when null`() {
         val cfg = baseSettings.copy(notificationTab = NotificationTab.EVENTS)
         val state = baseState.copy(events = listOf(EventEntry("boot", null, 0L)))
-        assertEquals("1 event • Last: boot", NotificationContentBuilder.buildText(state, cfg))
+        val lines = NotificationContentBuilder.build(state, cfg).lines
+        assertEquals("1 event", (lines[0] as NotificationLine.Text).text)
+        assertEquals("Last: boot", (lines[1] as NotificationLine.Text).text)
     }
 
     // ── ISSUES tab ────────────────────────────────────────────────────────────
 
     @Test
-    fun `issues text returns fallback when no issues`() {
+    fun `issues returns No data when empty`() {
         val cfg = baseSettings.copy(notificationTab = NotificationTab.ISSUES)
-        val state = baseState.copy(issues = emptyList())
-        assertEquals("No issues detected", NotificationContentBuilder.buildText(state, cfg))
+        val lines = NotificationContentBuilder.build(baseState.copy(issues = emptyList()), cfg).lines
+        assertEquals("No data", (lines[0] as NotificationLine.Text).text)
     }
 
     @Test
-    fun `issues text includes count and last message`() {
+    fun `issues returns count and last message`() {
         val cfg = baseSettings.copy(notificationTab = NotificationTab.ISSUES)
-        val first = Issue(
-            id = "1",
-            type = IssueType.SLOW_SPAN,
-            severity = Severity.WARNING,
-            message = "first issue",
-            timestampMs = 0L
-        )
-        val last = Issue(
-            id = "2",
-            type = IssueType.SLOW_SPAN,
-            severity = Severity.WARNING,
-            message = "Slow Span detected",
-            timestampMs = 0L
-        )
-        val state = baseState.copy(issues = listOf(first, last))
-        assertEquals("2 issues • Last: Slow Span detected", NotificationContentBuilder.buildText(state, cfg))
+        val state = baseState.copy(issues = listOf(
+            Issue("1", IssueType.SLOW_SPAN, Severity.WARNING, "first", 0L),
+            Issue("2", IssueType.SLOW_SPAN, Severity.WARNING, "Slow Span detected", 0L)
+        ))
+        val lines = NotificationContentBuilder.build(state, cfg).lines
+        assertEquals("2 issues", (lines[0] as NotificationLine.Text).text)
+        assertEquals("Last: Slow Span detected", (lines[1] as NotificationLine.Text).text)
     }
 
-    // ── Length cap ────────────────────────────────────────────────────────────
+    @Test
+    fun `issues critical severity uses red color`() {
+        val cfg = baseSettings.copy(notificationTab = NotificationTab.ISSUES)
+        val state = baseState.copy(issues = listOf(
+            Issue("1", IssueType.MEMORY_PRESSURE, Severity.CRITICAL, "OOM", 0L)
+        ))
+        val lastLine = NotificationContentBuilder.build(state, cfg).lines[1] as NotificationLine.Text
+        assertEquals(NotificationLine.COLOR_RED, lastLine.colorArgb)
+    }
 
     @Test
-    fun `text is truncated to 100 chars with ellipsis`() {
-        val longMessage = "x".repeat(200)
+    fun `issues warning severity uses warn color`() {
         val cfg = baseSettings.copy(notificationTab = NotificationTab.ISSUES)
-        val state = baseState.copy(issues = listOf(Issue(
-            id = "1",
-            type = IssueType.SLOW_SPAN,
-            severity = Severity.WARNING,
-            message = longMessage,
-            timestampMs = 0L
-        )))
-        val text = NotificationContentBuilder.buildText(state, cfg)
-        assertTrue(text.length <= 100, "expected length <= 100 but was ${text.length}")
-        assertTrue(text.endsWith("…"), "expected trailing ellipsis: $text")
+        val state = baseState.copy(issues = listOf(
+            Issue("1", IssueType.SLOW_SPAN, Severity.WARNING, "slow", 0L)
+        ))
+        val lastLine = NotificationContentBuilder.build(state, cfg).lines[1] as NotificationLine.Text
+        assertEquals(NotificationLine.COLOR_WARN, lastLine.colorArgb)
+    }
+
+    @Test
+    fun `long event name is truncated at 30 chars with ellipsis`() {
+        val cfg = baseSettings.copy(notificationTab = NotificationTab.EVENTS)
+        val longName = "a".repeat(50)
+        val state = baseState.copy(events = listOf(EventEntry(longName, null, 0L)))
+        val text = (NotificationContentBuilder.build(state, cfg).lines[1] as NotificationLine.Text).text
+        assertTrue(text.endsWith("…"))
+        assertTrue(text.length <= "Last: ".length + 30 + 1) // +1 for ellipsis char
     }
 }

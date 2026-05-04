@@ -1,6 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
+    <!-- Phase 27 (D-18): library declares the permission; host app is responsible
+         for the runtime grant prompt on API 33+. The notification manager wraps
+         every notify() call in try/catch so a missing grant never crashes the host. -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
+
     <application>
         <provider
             android:name=".KonitorUiInitProvider"
@@ -16,6 +23,11 @@
                 android:name="android.support.FILE_PROVIDER_PATHS"
                 android:resource="@xml/konitor_file_paths" />
         </provider>
+
+        <service
+            android:name=".KonitorMonitorService"
+            android:foregroundServiceType="dataSync"
+            android:exported="false" />
 
         <activity
             android:name=".KonitorPanelActivity"
