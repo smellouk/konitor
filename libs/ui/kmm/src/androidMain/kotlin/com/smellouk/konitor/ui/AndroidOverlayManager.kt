@@ -81,6 +81,9 @@ internal class AndroidOverlayManager(
     private var panelOpened = false
     private val overlayViews = mutableSetOf<View>()
 
+    // Phase 27 (D-11/D-23): persistent notification manager — null on Android TV (D-23).
+    private var notificationManager: KonitorNotificationManager? = null
+
     private val lifecycleCallbacks = object : Application.ActivityLifecycleCallbacks {
         override fun onActivityResumed(activity: Activity) = attachToActivity(activity)
         override fun onActivityPaused(activity: Activity) = detachFromActivity(activity)
@@ -98,10 +101,19 @@ internal class AndroidOverlayManager(
             shakeDetector = ShakeDetector(app) { expandChip() }
             shakeDetector?.start()
         }
+        // D-11/D-23: start persistent notification — Android TV is excluded (no notification shade).
+        if (!isLeanback) {
+            notificationManager = KonitorNotificationManager(app).also {
+                it.start(state, settings)
+            }
+        }
     }
 
     fun hide() {
         mainHandler.removeCallbacks(autoCollapseRunnable)
+        // D-11: cancel persistent notification — clear() also tears down the scope.
+        notificationManager?.clear()
+        notificationManager = null
         shakeDetector?.stop()
         shakeDetector = null
         app.unregisterActivityLifecycleCallbacks(lifecycleCallbacks)
