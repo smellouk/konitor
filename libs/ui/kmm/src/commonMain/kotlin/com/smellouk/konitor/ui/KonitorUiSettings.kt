@@ -57,5 +57,9 @@ data class KonitorUiSettings(
     val slowStartWarmThresholdMs: Long = 800L,
 
     // UI appearance
-    val isDarkTheme: Boolean = true
+    val isDarkTheme: Boolean = true,
+
+    // Notification (Phase 27)
+    val notificationEnabled: Boolean = true,
+    val notificationTab: NotificationTab = NotificationTab.ACTIVITY
 )
