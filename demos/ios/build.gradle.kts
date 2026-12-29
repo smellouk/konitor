@@ -2,10 +2,9 @@ plugins {
     alias(libs.plugins.kotlin.multiplatform)
 }
 
-val appBundleDir = layout.buildDirectory.dir("KonitorIOS.app")
-
 tasks.register("assembleIosSimulatorApp") {
     dependsOn("linkDebugExecutableIosSimulatorArm64")
+    val appBundleDir = layout.buildDirectory.dir("KonitorIOS.app")
     val kexe = layout.buildDirectory.file("bin/iosSimulatorArm64/debugExecutable/ios.kexe")
     inputs.file(kexe)
     outputs.dir(appBundleDir)
