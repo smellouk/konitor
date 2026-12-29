@@ -19,5 +19,6 @@ dependencies {
         api("com.smellouk.konitor:jank-module:$bomVersion")
         api("com.smellouk.konitor:gc-module:$bomVersion")
         api("com.smellouk.konitor:thermal-module:$bomVersion")
+        api("com.smellouk.konitor:gpu-module:$bomVersion")
     }
 }

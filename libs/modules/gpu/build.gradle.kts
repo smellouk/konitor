@@ -5,6 +5,7 @@ plugins {
 
 android {
     namespace = "com.smellouk.konitor.gpu"
+    ndkVersion = providers.gradleProperty("android.ndkVersion").get()
     externalNativeBuild {
         cmake {
             path("src/androidMain/cpp/CMakeLists.txt")
