@@ -7,7 +7,14 @@
 
 **See how your app performs while you use it.** Konitor is a Kotlin Multiplatform library that reports CPU, GPU, FPS, memory, network, jank, garbage collection, thermal state, and issues such as ANRs and crashes, all through one listener API.
 
-<img src="screenshots/overlay.gif" width="260" align="right" alt="The Konitor chip expanding into the full panel on Android"/>
+> [!NOTE]
+> Konitor has not been published to Maven Central, npm, or pub.dev yet. For now, [build it from source](#try-it-from-source). The coordinates in this README are the planned ones.
+
+<p align="center">
+  <img src="screenshots/overlay.gif" width="240" alt="The Konitor chip expanding into the full panel on Android"/>
+</p>
+
+## Features
 
 - **Nine independent modules.** Install only the metrics you need.
 - **A debug overlay for Android, iOS, and tvOS.** On Android it needs no code at all.
@@ -15,12 +22,12 @@
 - **Built not to break your app.** Platform calls are guarded; a metric that cannot be read is reported as invalid or unsupported instead of throwing.
 - **Forwards to your tools.** Sentry, Firebase Crashlytics, and any OpenTelemetry backend.
 
-> [!NOTE]
-> Konitor has not been published to Maven Central, npm, or pub.dev yet. For now, [build it from source](#try-it-from-source). The coordinates in this README are the planned ones.
+## Contents
 
-<br clear="right"/>
-
-**Contents:** [Try it from source](#try-it-from-source) · [Quick start](#quick-start) · [Modules and platforms](#modules-and-platforms) · [Custom events](#custom-events) · [Debug overlay](#debug-overlay) · [React Native](#react-native) · [Flutter](#flutter) · [Service integrations](#service-integrations) · [Contributing](#contributing)
+- **Get started:** [Try it from source](#try-it-from-source), [Quick start](#quick-start)
+- **Use it:** [Modules and platforms](#modules-and-platforms), [Custom events](#custom-events), [Debug overlay](#debug-overlay)
+- **Connect it:** [React Native](#react-native), [Flutter](#flutter), [Service integrations](#service-integrations)
+- **Project:** [Versioning](#versioning), [Contributing](#contributing), [License](#license)
 
 ## Try it from source
 
