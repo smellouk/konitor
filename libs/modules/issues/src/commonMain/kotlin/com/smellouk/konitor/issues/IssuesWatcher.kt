@@ -16,12 +16,17 @@ internal class IssuesWatcher(
     private val lock = IssuesLock()
     private val accumulator = ArrayDeque<Issue>()
     private var totalDropped = 0
+    private var isWatching = false
 
     override fun startWatching(
         intervalInMs: Long,
         listeners: List<InfoListener<IssueInfo>>,
         onSampleDelivered: (() -> Unit)?
     ) {
+        // Android calls start() on every resume, without a stop() when the app was only paused.
+        // Restarting over running detectors would leak their jobs and stack crash handlers.
+        stopWatching()
+        isWatching = true
         this.listeners = listeners
         lock.withLock {
             accumulator.clear()
@@ -46,6 +51,8 @@ internal class IssuesWatcher(
     }
 
     override fun stopWatching() {
+        if (!isWatching) return
+        isWatching = false
         detectors.forEach { it.stop() }
     }
 

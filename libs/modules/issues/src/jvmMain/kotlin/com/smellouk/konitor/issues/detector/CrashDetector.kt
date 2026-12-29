@@ -7,10 +7,12 @@ import kotlin.random.Random
 
 internal class CrashDetector(private val config: CrashConfig) : IssueDetector {
     private var previousHandler: Thread.UncaughtExceptionHandler? = null
+    private var installedHandler: Thread.UncaughtExceptionHandler? = null
 
     override fun start(pingIntervalMs: Long, onIssue: (Issue) -> Unit) {
+        if (installedHandler != null) return
         previousHandler = Thread.getDefaultUncaughtExceptionHandler()
-        Thread.setDefaultUncaughtExceptionHandler { thread, throwable ->
+        val handler = Thread.UncaughtExceptionHandler { thread, throwable ->
             val stackTrace = buildString {
                 append(throwable.stackTraceToString())
                 if (config.captureAllThreads) {
@@ -47,10 +49,18 @@ internal class CrashDetector(private val config: CrashConfig) : IssueDetector {
                 previousHandler?.uncaughtException(thread, throwable)
             }
         }
+        installedHandler = handler
+        Thread.setDefaultUncaughtExceptionHandler(handler)
     }
 
     override fun stop() {
-        Thread.setDefaultUncaughtExceptionHandler(previousHandler)
-        previousHandler = null
+        val installed = installedHandler ?: return
+        // Leave the default handler alone when another SDK has replaced ours since start();
+        // it still chains to our handler, which keeps forwarding to previousHandler.
+        if (Thread.getDefaultUncaughtExceptionHandler() === installed) {
+            Thread.setDefaultUncaughtExceptionHandler(previousHandler)
+            previousHandler = null
+        }
+        installedHandler = null
     }
 }

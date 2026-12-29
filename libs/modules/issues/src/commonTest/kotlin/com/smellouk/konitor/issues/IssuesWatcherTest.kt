@@ -131,6 +131,27 @@ class IssuesWatcherTest {
         assertEquals(3, droppedEvents.size, "5 issues - cap of 2 = 3 drops")
         assertNull(deliveredIssues.firstOrNull { it.id == "skipped" })
     }
+
+    @Test
+    fun `startWatching while watching should stop the detectors first`() {
+        val classToTest = IssuesWatcher(listOf(fakeDetector), IssuesConfig())
+
+        classToTest.startWatching(INTERVAL_IN_MS, listOf(listener))
+        assertEquals(0, fakeDetector.stopCount)
+        classToTest.startWatching(INTERVAL_IN_MS, listOf(listener))
+
+        assertEquals(1, fakeDetector.stopCount)
+    }
+
+    @Test
+    fun `stopWatching twice should stop the detectors once`() {
+        val classToTest = IssuesWatcher(listOf(fakeDetector), IssuesConfig())
+        classToTest.startWatching(INTERVAL_IN_MS, listOf(listener))
+
+        repeat(2) { classToTest.stopWatching() }
+
+        assertEquals(1, fakeDetector.stopCount)
+    }
 }
 
 // ── Helpers ───────────────────────────────────────────────────────────────
@@ -138,12 +159,14 @@ class IssuesWatcherTest {
 private class FakeIssueDetector : IssueDetector {
     private var onIssue: ((Issue) -> Unit)? = null
     var cleanCalled: Boolean = false
+    var stopCount: Int = 0
 
     override fun start(pingIntervalMs: Long, onIssue: (Issue) -> Unit) {
         this.onIssue = onIssue
     }
 
     override fun stop() {
+        stopCount++
         this.onIssue = null
     }
 
@@ -158,6 +181,7 @@ private class FakeIssueDetector : IssueDetector {
     fun reset() {
         onIssue = null
         cleanCalled = false
+        stopCount = 0
     }
 }
 

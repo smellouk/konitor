@@ -15,6 +15,7 @@ import kotlin.random.Random
 @OptIn(ExperimentalForeignApi::class)
 internal class CrashDetector(private val config: CrashConfig) : IssueDetector {
     override fun start(pingIntervalMs: Long, onIssue: (Issue) -> Unit) {
+        if (pendingConfig != null) return
         pendingOnIssue = onIssue
         pendingConfig = config
         previousHandler = NSGetUncaughtExceptionHandler()
@@ -38,6 +39,7 @@ internal class CrashDetector(private val config: CrashConfig) : IssueDetector {
     }
 
     override fun stop() {
+        if (pendingConfig == null) return
         NSSetUncaughtExceptionHandler(previousHandler)
         previousHandler = null
         pendingOnIssue = null
