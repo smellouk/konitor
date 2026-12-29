@@ -1,167 +1,226 @@
 # Konitor
 
-[![License](https://img.shields.io/github/license/smellouk/konitor)](LICENSE)
-[![Release](https://img.shields.io/github/v/tag/smellouk/konitor?label=release&color=blue)](https://github.com/smellouk/konitor/releases)
+[![License](https://img.shields.io/github/license/smellouk/konitor)](LICENSE.txt)
+[![CI](https://img.shields.io/github/actions/workflow/status/smellouk/konitor/pull-request.yml?branch=main&label=CI)](https://github.com/smellouk/konitor/actions/workflows/pull-request.yml)
 [![Issues](https://img.shields.io/github/issues/smellouk/konitor)](https://github.com/smellouk/konitor/issues)
 [![Stars](https://img.shields.io/github/stars/smellouk/konitor?style=social)](https://github.com/smellouk/konitor/stargazers)
-[![CI](https://img.shields.io/github/actions/workflow/status/smellouk/konitor/pull-request.yml?branch=main&label=CI)](https://github.com/smellouk/konitor/actions/workflows/pull-request.yml)
 
-**Kotlin Multiplatform performance monitoring.** A plugin-based library that gives you live CPU, FPS, memory, network, jank, GC, thermal, and issue detection across Android, iOS, JVM, macOS, and Web — through a single unified API.
+**See how your app performs while you use it.** Konitor is a Kotlin Multiplatform library that reports CPU, GPU, FPS, memory, network, jank, garbage collection, thermal state, and issues such as ANRs and crashes, all through one listener API.
 
-<img src="screenshots/1.gif" width="320" align="right"/>
+<img src="screenshots/overlay.gif" width="260" align="right" alt="The Konitor chip expanding into the full panel on Android"/>
 
-Konitor uses a zero-boilerplate `install()` model — each of the eight modules is independently installable, so you only pay for what you use. The flagship feature is the Konitor UI debug overlay: a floating chip that appears automatically in Android debug builds with zero app code, and attaches with one line on iOS. Konitor runs across Android, iOS, JVM, macOS, JS, and Wasm, delivering consistent metric callbacks through a single listener API on every platform.
+- **Nine independent modules.** Install only the metrics you need.
+- **A debug overlay for Android and iOS.** On Android it needs no code at all.
+- **Runs on** Android, iOS, tvOS, macOS, JVM, and Web (JS and Wasm), with packages for React Native and Flutter.
+- **Built not to break your app.** Platform calls are guarded; a metric that cannot be read is reported as invalid or unsupported instead of throwing.
+- **Forwards to your tools.** Sentry, Firebase Crashlytics, and any OpenTelemetry backend.
+
+> [!NOTE]
+> Konitor has not been published to Maven Central, npm, or pub.dev yet. For now, [build it from source](#try-it-from-source). The coordinates in this README are the planned ones.
 
 <br clear="right"/>
 
----
+**Contents:** [Try it from source](#try-it-from-source) · [Quick start](#quick-start) · [Modules and platforms](#modules-and-platforms) · [Custom events](#custom-events) · [Debug overlay](#debug-overlay) · [React Native](#react-native) · [Flutter](#flutter) · [Service integrations](#service-integrations) · [Contributing](#contributing)
 
-## Modules
+## Try it from source
 
-Konitor ships eight independently-installable performance modules. Install only what you need.
+You need JDK 17 and, for the Android demo, the Android SDK.
 
-| Name | Description | Platforms |
-|------|-------------|-----------|
-| CPU | Total, user, system, and per-app CPU usage ratios | Android · iOS · JVM · macOS · Web |
-| FPS | Frames per second via platform frame-timing APIs | Android · iOS · JVM · macOS · Web |
-| Memory | Heap usage, PSS (Android), and available RAM | Android · iOS · JVM · macOS · Web¹ |
-| Network | Bytes received / transmitted per interval | Android² · iOS · JVM · macOS · Web³ |
-| Jank | Dropped frames and slow renders | Android · JVM |
-| GC | Garbage collection runs and pause time | Android · JVM |
-| Thermal | Device thermal state and throttling | Android |
-| Issues | ANR, crash, dropped frames, memory pressure, slow start | Android · JVM |
+```bash
+git clone https://github.com/smellouk/konitor.git
+cd konitor
+./gradlew :demos:android:installDebug   # with a device or emulator connected
+```
 
-> ¹ Heap metrics via `performance.memory` (Chromium-based browsers only).
-> ² Full support requires API 23+. API 16–22 reports system-level traffic only.
-> ³ Bandwidth estimate via the [Network Information API](https://developer.mozilla.org/en-US/docs/Web/API/NetworkInformation) (Chrome / Edge).
-
----
+There is a demo for every platform in [`demos/`](demos): Android, iOS, tvOS, macOS, JVM, Compose, Web, React Native, and Flutter. [`konitor-demo/`](konitor-demo) is a separate Android app that triggers typical performance problems on demand.
 
 ## Quick start
 
-Three steps to live performance metrics.
-
-**Step 1 — Add Maven Central dependencies**
+**1. Add the engine and the modules you want**
 
 ```kotlin
-// build.gradle.kts (Module: app)
+// build.gradle.kts
 dependencies {
-    implementation("com.smellouk.konitor:engine:$konitorVersion")
-    implementation("com.smellouk.konitor:cpu-module:$konitorVersion")
+    implementation(platform("com.smellouk.konitor:bom:$konitorVersion"))
+    implementation("com.smellouk.konitor:engine")
+    implementation("com.smellouk.konitor:cpu-module")
+    implementation("com.smellouk.konitor:fps-module")
 }
 ```
 
-**Step 2 — Set up Konitor and install a module**
+**2. Install the modules and listen**
 
 ```kotlin
 Konitor.setup {
     logger = Logger.DEFAULT
 }.apply {
     install(CpuModule)
-    start()
+    install(FpsModule)
+
+    addInfoListener<CpuInfo> { cpu ->
+        if (cpu != CpuInfo.INVALID) println("CPU: ${cpu.totalUseRatio}")
+    }
 }
 ```
 
-**Step 3 — Register a listener**
-
-```kotlin
-Konitor.addInfoListener<CpuInfo> { cpu ->
-    if (cpu == CpuInfo.INVALID) return@addInfoListener
-    println("CPU: ${cpu.totalUseRatio}")
-}
-```
-
-### Lifecycle
+**3. Start and stop**
 
 ```kotlin
 Konitor.start()   // begin polling
 Konitor.stop()    // pause polling
-Konitor.clear()   // uninstall + remove listeners
+Konitor.clear()   // uninstall modules and remove listeners
 ```
 
-On Android, `lifecycle.addObserver(Konitor)` wires `start`/`stop`/`clear` to the Activity lifecycle automatically.
+On Android, `lifecycle.addObserver(Konitor)` does all three with the Activity lifecycle.
 
----
+## Modules and platforms
 
-## Konitor UI
+| Module | What it reports | Android | iOS | tvOS | macOS | JVM | Web |
+|--------|-----------------|:-------:|:---:|:----:|:-----:|:---:|:---:|
+| CPU | Total, user, system, and per-app usage | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
+| FPS | Frames per second | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
+| Memory | Heap, available RAM, and PSS on Android | ✅ | ✅ | ✅ | ✅ | ✅ | ✅¹ |
+| Network | Bytes received and sent per interval | ✅² | ✅ | ✅ | ✅ | ✅ | ✅³ |
+| Issues | Slow spans, ANRs, and crashes⁴ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅⁵ |
+| Thermal | Thermal state and throttling | ✅ | ✅ | ✅ | ✅ | ✅ | — |
+| GPU | Utilization, memory, and clock frequency | ✅⁶ | — | — | ✅ | ✅ | — |
+| GC | Collection runs and pause time | ✅ | — | — | — | ✅ | — |
+| Jank | Dropped frames and slow renders | ✅ | — | — | — | — | — |
+| Debug overlay | Chip, panel, and notification | ✅ | ✅ | — | — | — | — |
 
-A floating chip overlay that sits over any screen and shows live performance metrics. Tap to expand, tap again to open the full panel. Drag to either edge — it snaps flush with no extra rounded corner on the anchored side. Shake the device to restore a collapsed chip.
+<sub>
+¹ Chromium-based browsers only, through <code>performance.memory</code>.<br/>
+² Per-app traffic needs API 23+. Older versions report system-wide traffic.<br/>
+³ An estimate from the <a href="https://developer.mozilla.org/en-US/docs/Web/API/NetworkInformation">Network Information API</a> (Chrome and Edge).<br/>
+⁴ On Android also dropped frames, slow starts, memory pressure, and StrictMode violations.<br/>
+⁵ Slow spans only.<br/>
+⁶ Depends on the GPU driver.
+</sub>
 
-**Android: zero app code required.** A `ContentProvider` auto-initialises the overlay in debug builds and disables it automatically in release. Add the dependency and you're done:
+Android needs API 21 or later. Installing a module where it is not supported is safe: it reports `UNSUPPORTED`.
+
+On Android, four modules need a context: `MemoryModule(context)`, `IssuesModule(context)`, `ThermalModule(context)`, and `JankModule(application)`.
+
+## Custom events
+
+Mark moments in your own code and see them next to the metrics.
+
+```kotlin
+Konitor.logEvent("purchase")
+
+val token = Konitor.startEvent("video_decode")
+// ...
+Konitor.endEvent(token)
+
+Konitor.measureEvent("load_feed") { loadFeed() }
+
+Konitor.addInfoListener<UserEventInfo> { event ->
+    println("${event.name}: ${event.durationMs ?: "instant"}")
+}
+
+Konitor.dumpEvents()   // log a summary of the last 1000 events
+```
+
+Event listeners run on the thread that logged the event, unlike metric listeners. Set `eventsEnabled = false` in `Konitor.setup` to turn events off.
+
+## Debug overlay
+
+A small chip floats over your app. Tap it for live values and tap again for the full panel. Drag it to either edge, or shake the device to expand it. On Android TV, use the remote.
+
+**Android.** Add the dependency. The overlay starts by itself in debug builds and stays off in release builds.
 
 ```kotlin
 debugImplementation("com.smellouk.konitor:ui-android:$konitorVersion")
 ```
 
-**iOS: one line in `AppDelegate`.**
+**iOS.** Attach it once at launch.
 
 ```swift
-// AppDelegate.swift
 import KonitorUi
 
-func application(_ application: UIApplication,
-                 didFinishLaunchingWithOptions ...) -> Bool {
-    KonitorUi.shared.attach()
-    return true
-}
+KonitorUi.shared.attach()   // in application(_:didFinishLaunchingWithOptions:)
 ```
 
-<p align="center">
-  <img src="screenshots/2.gif" width="300"/>
-</p>
-
-### Panel tabs
-
 <table>
   <tr>
-    <td align="center"><b>Activity</b></td>
-    <td align="center"><b>Perfetto</b></td>
-    <td align="center"><b>Issues</b></td>
-    <td align="center"><b>Settings</b></td>
+    <th>Chip</th>
+    <th>Expanded</th>
+    <th>Activity</th>
+    <th>Events</th>
   </tr>
   <tr>
-    <td><img src="screenshots/7.png" width="160"/></td>
-    <td><img src="screenshots/8.png" width="160"/></td>
-    <td><img src="screenshots/9.png" width="160"/></td>
-    <td><img src="screenshots/10.png" width="160"/></td>
+    <td><img src="screenshots/chip-peek.png" width="190" alt="Chip resting at the screen edge"/></td>
+    <td><img src="screenshots/chip-expanded.png" width="190" alt="Expanded chip with live values"/></td>
+    <td><img src="screenshots/activity.png" width="190" alt="Activity tab with metric charts"/></td>
+    <td><img src="screenshots/events.png" width="190" alt="Events tab with a timeline of custom events"/></td>
+  </tr>
+  <tr>
+    <th>Issues</th>
+    <th>Perfetto</th>
+    <th>Settings</th>
+    <th>Notification</th>
+  </tr>
+  <tr>
+    <td><img src="screenshots/issues.png" width="190" alt="Issues tab listing dropped frames"/></td>
+    <td><img src="screenshots/perfetto.png" width="190" alt="Perfetto tab with the recorder"/></td>
+    <td><img src="screenshots/settings.png" width="190" alt="Settings tab with notification and module switches"/></td>
+    <td><img src="screenshots/notification.png" width="190" alt="Notification with CPU, FPS, RAM, and network"/></td>
   </tr>
 </table>
 
-### Chip states
+**Notification.** A notification mirrors the Activity, Events, or Issues tab so you can follow it with the panel closed. Choose the tab or turn it off in **Settings**. Konitor never asks for the notification permission itself: on iOS and Android 13+, your app has to request it.
 
-<table>
-  <tr>
-    <td align="center">Peek (default)</td>
-    <td align="center">Expanded — core metrics</td>
-    <td align="center">Expanded — all metrics</td>
-  </tr>
-  <tr>
-    <td><img src="screenshots/3.png" width="160"/></td>
-    <td><img src="screenshots/5.png" width="160"/></td>
-    <td><img src="screenshots/4.png" width="160"/></td>
-  </tr>
-</table>
+**Perfetto.** Record a session in the panel and share it as a `.perfetto-trace` file, without ADB or Android Studio. Open it at [ui.perfetto.dev](https://ui.perfetto.dev) to see metrics, custom events, and issues on one timeline.
 
-### Optional configuration
+**Configuration.** Optional; call it before the first activity starts.
 
 ```kotlin
-// In Application.onCreate() or anywhere before first activity launch
 KonitorUi.configure {
-    isEnabled  = true
-    position   = ChipPosition.TOP_END  // TOP_START | TOP_END | CENTER_START | CENTER_END | BOTTOM_START | BOTTOM_END
+    isEnabled = true
+    position = ChipPosition.TOP_END   // TOP, CENTER, or BOTTOM with _START or _END
 }
 ```
 
-### Perfetto tracing
+## React Native
 
-The **Perfetto** tab lets you record a session in-app and export a `.perfetto-trace` file directly from the share sheet — no ADB or Android Studio required. Open the file at [ui.perfetto.dev](https://ui.perfetto.dev) to analyse counter tracks for CPU, FPS, Memory, Network, Jank, GC, and Thermal.
+`react-native-konitor` lives in [`libs/ui/rn`](libs/ui/rn).
 
----
+```tsx
+import { Konitor, useCpu } from 'react-native-konitor';
 
-## Service Integrations
+Konitor.start({ cpu: true, fps: true, memory: true });
+
+const subscription = Konitor.on('cpu', info => console.log(info.totalUseRatio));
+subscription.remove();
+
+Konitor.showOverlay();
+Konitor.stop();
+```
+
+Hooks: `useKonitor`, `useCpu`, `useFps`, `useMemory`, `useNetwork`, `useIssues`, `useJank`, `useGc`, `useThermal`. On iOS the native bridge currently delivers CPU, FPS, memory, network, and custom events only. See the [demo](demos/react-native).
+
+## Flutter
+
+`konitor_flutter` lives in [`libs/ui/flutter`](libs/ui/flutter) and supports Android and iOS.
+
+```dart
+import 'package:konitor_flutter/konitor_flutter.dart';
+
+await Konitor.start(const KonitorConfig(cpu: true, fps: true));
+
+final subscription = Konitor.cpuStream.listen((info) => print(info.totalUseRatio));
+await subscription.cancel();
+
+await Konitor.showOverlay();
+await Konitor.stop();
+```
+
+Each metric has its own stream (`fpsStream`, `memoryStream`, `gpuStream`, and so on), and `userEventStream` delivers custom events. On iOS, jank, GC, thermal, and GPU streams stay silent.
+
+## Service integrations
 
 Konitor can forward metrics and crash events to third-party observability services. Each
-integration is a separate artifact — add only the ones you need. Nothing is forwarded unless
+integration is a separate artifact, so add only the ones you need. Nothing is forwarded unless
 you explicitly enable it in the DSL config (all forwarding flags default to `false`).
 
 Use `addIntegration()` on the `Konitor` engine instance to attach an integration module:
@@ -169,7 +228,7 @@ Use `addIntegration()` on the `Konitor` engine instance to attach an integration
 ```kotlin
 Konitor
     .install(CpuModule)
-    .install(MemoryModule)
+    .install(MemoryModule(context))
     .addIntegration(SentryModule(dsn = "https://abc123@sentry.io/123456") {
         forwardIssues      = true   // IssueInfo -> Sentry.captureException
         forwardCpuAbove    = 80f    // CPU > 80 % -> Sentry breadcrumb
@@ -203,8 +262,6 @@ dependencies {
 | `forwardMemoryAbove` | `Float?` | `null` | Send memory breadcrumb when ratio exceeds this value (0–100) |
 | `forwardFps` | `Boolean` | `false` | Send FPS breadcrumb on every poll |
 
----
-
 ### Firebase Crashlytics
 
 Routes `IssueInfo` events as Firebase Crashlytics non-fatal exceptions. CPU, memory, and FPS
@@ -230,15 +287,13 @@ your code.
 
 ```kotlin
 Konitor
-    .install(IssuesModule())
+    .install(IssuesModule(context))
     .addIntegration(
         FirebaseModule {
             forwardIssues = true  // IssueInfo -> Crashlytics.recordException / recordError
         }
     )
 ```
-
----
 
 ### OpenTelemetry (Grafana, Datadog, New Relic, Honeycomb, …)
 
@@ -263,7 +318,7 @@ has no Metrics API for those targets.
 ```kotlin
 Konitor
     .install(CpuModule)
-    .install(MemoryModule)
+    .install(MemoryModule(context))
     .addIntegration(
         OpenTelemetryModule(
             otlpEndpointUrl = "https://otlp-gateway-prod-us-central-0.grafana.net/otlp/v1/metrics"
@@ -288,59 +343,24 @@ Konitor
 | `forwardFps` | `Boolean` | `false` | Export FPS as `konitor.fps` gauge |
 | `exportIntervalSeconds` | `Long` | `30` | How often the OTLP reader flushes gauges to the backend |
 
----
-
-## Platform support
-
-| Module   | Android | iOS | JVM | macOS | Web |
-|----------|:-------:|:---:|:---:|:-----:|:---:|
-| CPU      | ✅ | ✅ | ✅ | ✅ | ✅ |
-| FPS      | ✅ | ✅ | ✅ | ✅ | ✅ |
-| Memory   | ✅ | ✅ | ✅ | ✅ | ✅¹ |
-| Network  | ✅² | ✅ | ✅ | ✅ | ✅³ |
-| Jank     | ✅ | ❌ | ✅ | ❌ | ❌ |
-| GC       | ✅ | ❌ | ✅ | ❌ | ❌ |
-| Thermal  | ✅ | ❌ | ❌ | ❌ | ❌ |
-| Issues   | ✅ | ❌ | ✅ | ❌ | ❌ |
-| Konitor UI| ✅ | ✅⁴ | ❌ | ❌ | ❌ |
-
-> ¹ Heap metrics via `performance.memory` (Chromium-based browsers only).
-> ² Full support requires API 23+. API 16–22 reports system-level traffic only.
-> ³ Bandwidth estimate via the [Network Information API](https://developer.mozilla.org/en-US/docs/Web/API/NetworkInformation) (Chrome / Edge).
-> ⁴ Requires `KonitorUi.attach()` in `AppDelegate` — no auto-init on iOS.
-
----
-
 ## Versioning
 
-Konitor follows [semantic versioning](https://semver.org/):
-
-- **Patch** (`1.0.x`) — bug fixes; no API changes
-- **Minor** (`1.x.0`) — new modules or features; backward compatible
-- **Major** (`x.0.0`) — breaking API changes; frozen for all v1.x releases
-
-The latest release is always available on [GitHub Releases](https://github.com/smellouk/konitor/releases).
-Changes are listed in [CHANGELOG.md](CHANGELOG.md).
-
----
+Konitor follows [semantic versioning](https://semver.org/). The public API is frozen for all 1.x releases: new features are added, and nothing is removed or changed until 2.0. See [CHANGELOG.md](CHANGELOG.md) and [GitHub Releases](https://github.com/smellouk/konitor/releases).
 
 ## Contributing
 
-Contributions are welcome. Please read the guides below before opening a pull request:
+Contributions are welcome. [CONTRIBUTING.md](CONTRIBUTING.md) covers setup, module structure, and pull requests; [CLAUDE.md](CLAUDE.md) is the detailed reference for build commands and conventions.
 
-- [`CONTRIBUTING.md`](CONTRIBUTING.md) — contribution guide (PR process, commit conventions)
-- [`CLAUDE.md`](CLAUDE.md) — operational reference for build commands, module patterns, and commit conventions used by both Claude agents and human contributors
-- [GitHub Releases](https://github.com/smellouk/konitor/releases) — published release notes
+```bash
+./gradlew :libs:api:test :libs:engine:test   # quick check, no device needed
+./gradlew detekt test                        # full check before a pull request
+```
 
-New module idea? Browse [`libs/modules/`](libs/modules/) for the canonical 4-class structure (Info, Config, Watcher, Performance), or run the `/konitor-new-module` Claude skill if you have Claude Code.
-
----
+To add a module, start from [`libs/modules/cpu`](libs/modules/cpu), the reference implementation.
 
 ## Acknowledgements
 
 Inspired by [AndroidGodEye](https://github.com/Kyson/AndroidGodEye) by Kyson.
-
----
 
 ## License
 
