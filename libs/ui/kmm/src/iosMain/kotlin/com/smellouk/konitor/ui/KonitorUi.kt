@@ -67,7 +67,7 @@ actual object KonitorUi {
     private val scope = CoroutineScope(Dispatchers.Main + SupervisorJob())
     private var autoCollapseJob: Job? = null
 
-    // Phase 27 (D-11/D-21): persistent notification manager (no-op on tvOS).
+    // Phase 27 (D-11/D-21): persistent notification manager.
     private var notificationManager: KonitorNotificationManager? = null
 
     actual fun configure(block: KonitorUiConfig.() -> Unit) {
@@ -233,6 +233,7 @@ actual object KonitorUi {
                 maxRecordingSamples  = repo.maxRecordingSamples,
                 onSettingsChange     = { repo.updateSettings(it) },
                 onClearIssues        = { repo.clearIssues() },
+                onClearEvents        = { repo.clearEvents() },
                 onStartRecording     = { repo.startRecording() },
                 onStopRecording      = { repo.stopRecording() },
                 onExportTrace        = {},
@@ -317,6 +318,3 @@ private class ChipTouchView : UIView {
         isDragging = false
     }
 }
-
-expect fun startShakeDetection()
-expect fun stopShakeDetection()

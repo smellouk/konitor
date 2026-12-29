@@ -195,35 +195,3 @@ private fun typeColor(t: IssueType): Color = when (t) {
     IssueType.MEMORY_PRESSURE, IssueType.NEAR_OOM                        -> KonitorTheme.MAUVE
     IssueType.STRICT_VIOLATION                                            -> KonitorTheme.TEAL
 }
-
-private fun typeShortName(t: IssueType): String = when (t) {
-    IssueType.ANR              -> "ANR"
-    IssueType.SLOW_COLD_START  -> "COLD"
-    IssueType.SLOW_WARM_START  -> "WARM"
-    IssueType.SLOW_HOT_START   -> "HOT"
-    IssueType.DROPPED_FRAME    -> "JANK"
-    IssueType.SLOW_SPAN        -> "SPAN"
-    IssueType.MEMORY_PRESSURE  -> "MEM"
-    IssueType.NEAR_OOM         -> "OOM"
-    IssueType.CRASH            -> "CRASH"
-    IssueType.STRICT_VIOLATION -> "STRICT"
-}
-
-private fun typeDisplayName(t: IssueType): String = when (t) {
-    IssueType.ANR              -> "ANR — Application Not Responding"
-    IssueType.SLOW_COLD_START  -> "Slow Cold Start"
-    IssueType.SLOW_WARM_START  -> "Slow Warm Start"
-    IssueType.SLOW_HOT_START   -> "Slow Hot Start"
-    IssueType.DROPPED_FRAME    -> "Dropped Frames (Jank)"
-    IssueType.SLOW_SPAN        -> "Slow Spans"
-    IssueType.MEMORY_PRESSURE  -> "Memory Pressure"
-    IssueType.NEAR_OOM         -> "Near Out of Memory"
-    IssueType.CRASH            -> "Crashes"
-    IssueType.STRICT_VIOLATION -> "Strict Mode Violations"
-}
-
-private fun fmtTime(ms: Long): String {
-    val sec = (ms / 1000) % 86400
-    val h = sec / 3600; val m = (sec % 3600) / 60; val s = sec % 60
-    return "${h.toString().padStart(2,'0')}:${m.toString().padStart(2,'0')}:${s.toString().padStart(2,'0')}"
-}

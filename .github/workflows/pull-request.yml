@@ -1,6 +1,6 @@
 # Checks every pull request and every push to main.
 #   kotlin:       detekt, Android lint, JVM and Android unit tests, debug builds (Linux)
-#   apple:        macOS and iOS simulator tests, XCFramework (macOS)
+#   apple:        macOS, iOS and tvOS simulator tests, XCFramework, tvOS demo (macOS)
 #   packages:     publishes every Maven artifact to a local folder, without credentials (macOS)
 #   react-native: type check, lint and tests of the npm package and its demo
 #   flutter:      analysis and tests of the plugin and its demo
@@ -94,10 +94,14 @@ jobs:
           :libs:modules:cpu:iosSimulatorArm64Test :libs:modules:fps:iosSimulatorArm64Test
           :libs:modules:memory:iosSimulatorArm64Test :libs:modules:network:iosSimulatorArm64Test
           :libs:modules:issues:iosSimulatorArm64Test :libs:ui:kmm:iosSimulatorArm64Test
+          :libs:ui:kmm:tvosSimulatorArm64Test
           --continue
 
       - name: Build XCFramework
         run: ./gradlew :libs:apple-sdk:assembleKonitorReleaseXCFramework --no-configuration-cache
+
+      - name: Build the tvOS demo
+        run: ./gradlew :demos:tvos:assembleTvosSimulatorApp
 
       - name: Upload reports
         if: failure()

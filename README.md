@@ -10,7 +10,7 @@
 <img src="screenshots/overlay.gif" width="260" align="right" alt="The Konitor chip expanding into the full panel on Android"/>
 
 - **Nine independent modules.** Install only the metrics you need.
-- **A debug overlay for Android and iOS.** On Android it needs no code at all.
+- **A debug overlay for Android, iOS, and tvOS.** On Android it needs no code at all.
 - **Runs on** Android, iOS, tvOS, macOS, JVM, and Web (JS and Wasm), with packages for React Native and Flutter.
 - **Built not to break your app.** Platform calls are guarded; a metric that cannot be read is reported as invalid or unsupported instead of throwing.
 - **Forwards to your tools.** Sentry, Firebase Crashlytics, and any OpenTelemetry backend.
@@ -86,7 +86,7 @@ On Android, `lifecycle.addObserver(Konitor)` does all three with the Activity li
 | GPU | Utilization, memory, and clock frequency | ✅⁶ | — | — | ✅ | ✅ | — |
 | GC | Collection runs and pause time | ✅ | — | — | — | ✅ | — |
 | Jank | Dropped frames and slow renders | ✅ | — | — | — | — | — |
-| Debug overlay | Chip, panel, and notification | ✅ | ✅ | — | — | — | — |
+| Debug overlay | Chip, panel, and notification⁷ | ✅ | ✅ | ✅ | — | — | — |
 
 <sub>
 ¹ Chromium-based browsers only, through <code>performance.memory</code>.<br/>
@@ -94,7 +94,8 @@ On Android, `lifecycle.addObserver(Konitor)` does all three with the Activity li
 ³ An estimate from the <a href="https://developer.mozilla.org/en-US/docs/Web/API/NetworkInformation">Network Information API</a> (Chrome and Edge).<br/>
 ⁴ On Android also dropped frames, slow starts, memory pressure, and StrictMode violations.<br/>
 ⁵ Slow spans only.<br/>
-⁶ Depends on the GPU driver.
+⁶ Depends on the GPU driver.<br/>
+⁷ tvOS has no notifications and no Perfetto recording.
 </sub>
 
 Android needs API 21 or later. Installing a module where it is not supported is safe: it reports `UNSUPPORTED`.
@@ -140,6 +141,14 @@ import KonitorUi
 
 KonitorUi.shared.attach()   // in application(_:didFinishLaunchingWithOptions:)
 ```
+
+**tvOS.** Add `com.smellouk.konitor:ui` to your Kotlin code and attach the overlay once your window is visible. The chip only shows values and never takes focus from your app.
+
+```kotlin
+KonitorUi.attach()
+```
+
+Hold Play/Pause on the remote to open the panel, or call `KonitorUi.openPanel()`. Back closes it.
 
 <table>
   <tr>

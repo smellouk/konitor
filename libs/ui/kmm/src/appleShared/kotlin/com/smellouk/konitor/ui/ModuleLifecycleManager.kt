@@ -1,6 +1,6 @@
 package com.smellouk.konitor.ui
 
-import com.smellouk.konitor.Konitor
+import com.smellouk.konitor.Engine
 import com.smellouk.konitor.api.InfoListener
 import com.smellouk.konitor.api.PerformanceModule
 import com.smellouk.konitor.cpu.CpuConfig
@@ -20,7 +20,6 @@ import com.smellouk.konitor.issues.IssuesConfig
 import com.smellouk.konitor.issues.IssuesModule
 import com.smellouk.konitor.issues.MemoryPressureConfig
 import com.smellouk.konitor.issues.SlowSpanConfig
-import com.smellouk.konitor.issues.SlowStartConfig
 import com.smellouk.konitor.jank.JankConfig
 import com.smellouk.konitor.jank.JankInfo
 import com.smellouk.konitor.jank.JankModule
@@ -55,7 +54,8 @@ internal class ModuleLifecycleManager(
     private val state: MutableStateFlow<KonitorUiState>,
     private val preferencesStore: PreferencesStore
 ) {
-    private val engine = Konitor
+    // Separate from the app's Konitor object: settings and detach() must not touch the app's modules.
+    private val engine = Engine()
     private val scope = CoroutineScope(Dispatchers.Main + SupervisorJob())
 
     private val cpuHist = ArrayDeque<Float>()
@@ -243,14 +243,9 @@ internal class ModuleLifecycleManager(
     }
 
     private fun buildIssuesModule(s: KonitorUiSettings) = IssuesModule(
-        anr       = AnrConfig(
+        anr = AnrConfig(
             isEnabled   = s.anrEnabled,
             thresholdMs = s.anrThresholdMs
-        ),
-        slowStart = SlowStartConfig(
-            isEnabled            = s.slowStartEnabled,
-            coldStartThresholdMs = s.slowStartColdThresholdMs,
-            warmStartThresholdMs = s.slowStartWarmThresholdMs
         )
     ) {
         intervalInMs   = s.issuesIntervalMs

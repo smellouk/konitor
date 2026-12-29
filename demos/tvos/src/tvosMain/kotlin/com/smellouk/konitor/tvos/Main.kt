@@ -21,6 +21,8 @@ import com.smellouk.konitor.network.NetworkInfo
 import com.smellouk.konitor.network.NetworkModule
 import com.smellouk.konitor.thermal.ThermalInfo
 import com.smellouk.konitor.thermal.ThermalModule
+import com.smellouk.konitor.ui.ChipPosition
+import com.smellouk.konitor.ui.KonitorUi
 import com.smellouk.konitor.api.UserEventInfo
 import com.smellouk.konitor.tvos.ui.*
 import kotlinx.cinterop.*
@@ -49,6 +51,8 @@ class AppDelegate : NSObject {
         appWindow = UIWindow(frame = CGRectMake(0.0, 0.0, 1920.0, 1080.0))
         appWindow!!.rootViewController = RootViewController()
         appWindow!!.makeKeyAndVisible()
+        KonitorUi.configure { position = ChipPosition.BOTTOM_END }
+        KonitorUi.attach()
     }
 }
 

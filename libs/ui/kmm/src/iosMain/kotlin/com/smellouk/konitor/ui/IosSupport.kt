@@ -18,7 +18,7 @@ private val motionManager = CMMotionManager()
 private var shakeJob: Job? = null
 private val shakeExceptionHandler = CoroutineExceptionHandler { _, _ -> }
 
-actual fun startShakeDetection() {
+fun startShakeDetection() {
     if (!motionManager.isAccelerometerAvailable()) return
     try {
         motionManager.accelerometerUpdateInterval = 0.1
@@ -41,7 +41,7 @@ actual fun startShakeDetection() {
     }
 }
 
-actual fun stopShakeDetection() {
+fun stopShakeDetection() {
     shakeJob?.cancel()
     shakeJob = null
     motionManager.stopAccelerometerUpdates()

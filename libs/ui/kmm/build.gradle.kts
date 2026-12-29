@@ -1,3 +1,5 @@
+import org.jetbrains.kotlin.gradle.ExperimentalKotlinGradlePluginApi
+
 plugins {
     id("org.jetbrains.kotlin.multiplatform")
     id("com.android.library")
@@ -5,58 +7,6 @@ plugins {
     alias(libs.plugins.kotlin.compose)
     id("konitor.android.config")
     id("konitor.publish")
-}
-
-// Compose Multiplatform 1.9.x does not publish tvOS klib variants for foundation, animation,
-// material3, or ui. These libraries use uikit targets (ios_arm64 / ios_simulator_arm64 native
-// target attributes); compose.runtime DOES have tvos_arm64 variants.
-//
-// The compatibility rule below lets tvOS configurations accept ios_arm64/ios_simulator_arm64
-// Compose klibs. The disambiguation rule ensures that when both tvos_arm64 AND ios_arm64
-// variants are available (e.g. for project-local :libs:engine deps), the tvos_arm64
-// variant is chosen (exact match preferred). The ios_arm64 fallback only activates when
-// no tvos_arm64 variant exists, which is the case for external Compose UI libraries.
-val konanTargetAttr = Attribute.of("org.jetbrains.kotlin.native.target", String::class.java)
-dependencies.attributesSchema {
-    attribute(konanTargetAttr) {
-        compatibilityRules.add(TvosToIosCompatibilityRule::class.java)
-        disambiguationRules.add(TvosIosDisambiguationRule::class.java)
-    }
-}
-
-abstract class TvosToIosCompatibilityRule : AttributeCompatibilityRule<String> {
-    override fun execute(details: CompatibilityCheckDetails<String>) {
-        val consumer = details.consumerValue
-        val producer = details.producerValue
-        if ((consumer == "tvos_arm64" && producer == "ios_arm64") ||
-            (consumer == "tvos_simulator_arm64" && producer == "ios_simulator_arm64") ||
-            (consumer == "tvos_x64" && producer == "ios_x64")) {
-            details.compatible()
-        }
-    }
-}
-
-// Prefer exact match; fall back to ios_arm64 only when tvos_arm64 is absent.
-abstract class TvosIosDisambiguationRule : AttributeDisambiguationRule<String> {
-    override fun execute(details: MultipleCandidatesDetails<String>) {
-        val consumer = details.consumerValue ?: return
-        val candidates = details.candidateValues
-        // Exact match always wins — this handles project-local deps that publish tvos_arm64.
-        if (candidates.contains(consumer)) {
-            details.closestMatch(consumer)
-            return
-        }
-        // No exact match: fall back to ios equivalent for Compose klib-only libraries.
-        val fallback = when (consumer) {
-            "tvos_arm64" -> "ios_arm64"
-            "tvos_simulator_arm64" -> "ios_simulator_arm64"
-            "tvos_x64" -> "ios_x64"
-            else -> return
-        }
-        if (candidates.contains(fallback)) {
-            details.closestMatch(fallback)
-        }
-    }
 }
 
 android {
@@ -74,7 +24,7 @@ android {
     }
 }
 
-
+@OptIn(ExperimentalKotlinGradlePluginApi::class)
 kotlin {
     compilerOptions {
         freeCompilerArgs.add("-Xexpect-actual-classes")
@@ -85,12 +35,18 @@ kotlin {
     }
     iosArm64()
     iosSimulatorArm64()
-    // Compose Multiplatform 1.9 has no tvOS libraries for foundation, material3, or ui, and the
-    // compiler rejects their iOS builds, so these targets do not compile yet. They are off by
-    // default to keep them out of the published artifacts. Try them with -Pkonitor.ui.tvos=true.
-    if (providers.gradleProperty("konitor.ui.tvos").orNull == "true") {
-        tvosArm64()
-        tvosSimulatorArm64()
+    tvosArm64()
+    tvosSimulatorArm64()
+
+    // Compose foundation, material3 and ui have no tvOS builds, so the Compose overlay lives in
+    // composeMain, shared by Android and iOS. The tvOS overlay in tvosMain is plain UIKit.
+    applyDefaultHierarchyTemplate {
+        common {
+            group("compose") {
+                withAndroidTarget()
+                group("ios") { withIos() }
+            }
+        }
     }
 
     sourceSets {
@@ -106,7 +62,13 @@ kotlin {
             implementation(project(":libs:modules:thermal"))
             implementation(project(":libs:modules:gpu"))
             implementation(libs.kotlinx.coroutines.core)
+            // Needed on every target by the Compose compiler plugin.
             implementation(compose.runtime)
+        }
+        // Compiled once for iOS and once for tvOS instead of living in appleMain: Konitor and the
+        // module functions are declared per platform, so a shared Apple source set cannot see them.
+        listOf("iosMain", "tvosMain").forEach { getByName(it).kotlin.srcDir("src/appleShared/kotlin") }
+        getByName("composeMain").dependencies {
             implementation(compose.foundation)
             implementation(compose.animation)
             implementation(compose.material3)

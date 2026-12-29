@@ -1,6 +1,6 @@
 package com.smellouk.konitor.ui.compose
 
-// Apple (iOS / macOS / tvOS): Skia's embedded font lacks emoji-only glyphs and
+// iOS: Skia's embedded font lacks emoji-only glyphs and
 // can't tint colour-emoji characters. Geometric Shapes block (U+25A0–U+25FF)
 // are present as monochrome outlines in every system text font.
 internal actual object ChipIcons {

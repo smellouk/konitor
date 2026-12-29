@@ -6,43 +6,6 @@ plugins {
     alias(libs.plugins.kotlin.compose)
 }
 
-// KonitorUi uses ios_arm64/ios_simulator_arm64 Compose klib variants; same compatibility
-// shim as libs/ui/kmm so Gradle resolves the correct klib for each target.
-val konanTargetAttr = Attribute.of("org.jetbrains.kotlin.native.target", String::class.java)
-dependencies.attributesSchema {
-    attribute(konanTargetAttr) {
-        compatibilityRules.add(TvosToIosCompatibilityRule::class.java)
-        disambiguationRules.add(TvosIosDisambiguationRule::class.java)
-    }
-}
-
-abstract class TvosToIosCompatibilityRule : AttributeCompatibilityRule<String> {
-    override fun execute(details: CompatibilityCheckDetails<String>) {
-        val consumer = details.consumerValue
-        val producer = details.producerValue
-        if ((consumer == "tvos_arm64" && producer == "ios_arm64") ||
-            (consumer == "tvos_simulator_arm64" && producer == "ios_simulator_arm64") ||
-            (consumer == "tvos_x64" && producer == "ios_x64")) {
-            details.compatible()
-        }
-    }
-}
-
-abstract class TvosIosDisambiguationRule : AttributeDisambiguationRule<String> {
-    override fun execute(details: MultipleCandidatesDetails<String>) {
-        val consumer = details.consumerValue ?: return
-        val candidates = details.candidateValues
-        if (candidates.contains(consumer)) { details.closestMatch(consumer); return }
-        val fallback = when (consumer) {
-            "tvos_arm64" -> "ios_arm64"
-            "tvos_simulator_arm64" -> "ios_simulator_arm64"
-            "tvos_x64" -> "ios_x64"
-            else -> return
-        }
-        if (candidates.contains(fallback)) details.closestMatch(fallback)
-    }
-}
-
 kotlin {
     val xcf = XCFramework("Konitor")
     listOf(

@@ -78,9 +78,7 @@ internal fun KonitorChip(
         }
     } else Modifier
 
-    // D-08: Android TV chip is focusable via D-pad. NOTE: Do NOT apply on tvOS — UIKit
-    // focus engine is separate from Compose focus (see Phase 15 RESEARCH.md Pitfall 2).
-    // The tvosMain actual passes isTv = false; only AndroidOverlayManager passes true on leanback.
+    // D-08: Android TV chip is focusable via D-pad. tvOS has its own UIKit overlay (tvosMain).
     val focusModifier = if (isTv) Modifier.focusable() else Modifier
 
     KonitorThemeProvider(isDark = settings.isDarkTheme) {
