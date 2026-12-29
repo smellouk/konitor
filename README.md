@@ -188,7 +188,7 @@ KonitorUi.configure {
 ```tsx
 import { Konitor, useCpu } from 'react-native-konitor';
 
-Konitor.start({ cpu: true, fps: true, memory: true });
+Konitor.start({ gpu: false }); // every module starts, except those set to false
 
 const subscription = Konitor.on('cpu', info => console.log(info.totalUseRatio));
 subscription.remove();
@@ -206,7 +206,7 @@ Hooks: `useKonitor`, `useCpu`, `useFps`, `useMemory`, `useNetwork`, `useIssues`,
 ```dart
 import 'package:konitor_flutter/konitor_flutter.dart';
 
-await Konitor.start(const KonitorConfig(cpu: true, fps: true));
+await Konitor.start(const KonitorConfig(gpu: false)); // every module starts, except those set to false
 
 final subscription = Konitor.cpuStream.listen((info) => print(info.totalUseRatio));
 await subscription.cancel();
@@ -349,7 +349,7 @@ Konitor follows [semantic versioning](https://semver.org/). The public API is fr
 
 ## Contributing
 
-Contributions are welcome. [CONTRIBUTING.md](CONTRIBUTING.md) covers setup, module structure, and pull requests; [CLAUDE.md](CLAUDE.md) is the detailed reference for build commands and conventions.
+Contributions are welcome. [CONTRIBUTING.md](CONTRIBUTING.md) covers setup, module structure, and pull requests; [CLAUDE.md](CLAUDE.md) is the detailed reference for build commands and conventions. [docs/PUBLISHING.md](docs/PUBLISHING.md) explains how releases are made.
 
 ```bash
 ./gradlew :libs:api:test :libs:engine:test   # quick check, no device needed

@@ -223,3 +223,15 @@ Reviewers check:
 
 To self-review your module changes before submitting, compare your implementation against
 `libs/modules/cpu/` — it is the most complete and well-tested module in the repository.
+
+---
+
+## Checks and releases
+
+Each pull request, and each push to `main`, runs the `Checks` workflow: Detekt, unit tests,
+Android lint, the Apple tests and XCFramework, a trial publish of every Maven artifact, and the
+React Native and Flutter packages and demos.
+
+Release Please opens the release pull request from the commit messages on `main`, so the
+Conventional Commits type decides the next version. [docs/PUBLISHING.md](docs/PUBLISHING.md)
+explains how the Kotlin, CocoaPods, npm, and pub.dev packages are published.

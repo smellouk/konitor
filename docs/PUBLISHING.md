@@ -1,0 +1,107 @@
+# Publishing
+
+Merging the release pull request publishes everything. Before the first release, do the [one-time setup](#one-time-setup).
+
+| Package | Where | Tag | Version comes from |
+|---|---|---|---|
+| Kotlin libraries, `com.smellouk.konitor:*` | Maven Central, GitHub Packages | `v1.0.0` | `VERSION_NAME` in `gradle.properties` |
+| `Konitor` (XCFramework) | CocoaPods, GitHub release | `v1.0.0` | `Konitor.podspec` |
+| `react-native-konitor` | npm | `react-native-konitor-v0.1.0` | `libs/ui/rn/package.json` |
+| `konitor_flutter` | pub.dev | `konitor_flutter-v0.1.0` | `libs/ui/flutter/pubspec.yaml` |
+
+## How a release works
+
+1. Commits land on `main`. `feat` and `fix` commits cause a release; `chore`, `docs`, `test`, and `refactor` do not.
+2. [Release Please](https://github.com/googleapis/release-please) keeps a release pull request open with the next versions and changelogs. Do not edit versions by hand.
+3. Merging that pull request creates the tags and GitHub releases, then publishes in this order: Maven Central and CocoaPods first, npm and pub.dev after them.
+
+A commit counts for the package whose folder it changes. Commits that only touch `libs/ui/rn`, `libs/ui/flutter`, or the demos do not release the Kotlin libraries.
+
+### The Konitor version inside the React Native and Flutter packages
+
+Both packages contain a thin bridge and download the Konitor libraries when an app is built: from Maven Central on Android, from CocoaPods on iOS. The version they ask for is written in their `android/build.gradle` and podspec, on the lines marked `x-release-please-version`. A Kotlin release updates those lines, but does not release the two packages. To ship a new Konitor version to React Native and Flutter users, merge a `fix(ui)` or `feat(ui)` commit that touches `libs/ui/rn` and `libs/ui/flutter`.
+
+## One-time setup
+
+Do these steps before merging the first release pull request. A published version can never be replaced.
+
+### 1. GitHub
+
+- Make `main` the default branch (Settings > General). GitHub only starts manual workflows that exist on the default branch, and the pub.dev step needs that.
+- Allow Actions to create pull requests (Settings > Actions > General).
+- Optional: add the secret `RELEASE_PLEASE_TOKEN`, a personal access token with write access to contents, issues, and pull requests. Without it, the checks do not run on the release pull request.
+
+Add the secrets below under Settings > Secrets and variables > Actions.
+
+### 2. Maven Central
+
+1. Sign in to [central.sonatype.com](https://central.sonatype.com) and register the namespace `com.smellouk`. Sonatype asks for a DNS record on `smellouk.com` as proof.
+2. Generate a user token. Save it as `SONATYPE_USERNAME` and `SONATYPE_PASSWORD`.
+3. Create a GPG key and publish its public half:
+
+   ```bash
+   gpg --full-generate-key
+   gpg --list-secret-keys --keyid-format short
+   gpg --keyserver keyserver.ubuntu.com --send-keys <key id>
+   gpg --armor --export-secret-keys <key id>
+   ```
+
+4. Save the output of the last command as `SIGNING_KEY`, the 8-character key ID as `SIGNING_KEY_ID`, and the passphrase as `SIGNING_PASSWORD`.
+
+### 3. CocoaPods
+
+```bash
+pod trunk register <email> '<name>'
+grep -A2 trunk.cocoapods.org ~/.netrc
+```
+
+Confirm the email, then save the password from `~/.netrc` as `COCOAPODS_TRUNK_TOKEN`.
+
+### 4. npm
+
+Create a granular access token on [npmjs.com](https://www.npmjs.com) that may publish packages and bypass two-factor authentication. Save it as `NPM_TOKEN`. These tokens expire, so note the date.
+
+### 5. pub.dev
+
+pub.dev accepts automated uploads only for a package that already exists, so the first version is uploaded by hand:
+
+1. Merge the release pull request. The "Publish Flutter" workflow fails this first time.
+2. When the Kotlin and CocoaPods jobs have finished, upload from the tag:
+
+   ```bash
+   git fetch --tags && git switch --detach konitor_flutter-v0.1.0
+   .github/scripts/stage-flutter-package.sh /tmp/konitor_flutter
+   cd /tmp/konitor_flutter && flutter pub publish
+   ```
+
+3. On the package's Admin page, enable publishing from GitHub Actions: repository `smellouk/konitor`, tag pattern `konitor_flutter-v{{version}}`, and turn on publishing from `workflow_dispatch` events.
+
+Later versions need no secret and no manual step.
+
+## Check a package before releasing
+
+None of these commands upload anything.
+
+```bash
+# Kotlin: publishes to build/maven, then checks that all Konitor dependencies resolve (macOS)
+./gradlew publishAllPublicationsToLocalMavenRepository --no-configuration-cache
+.github/scripts/check-maven-packages.sh build/maven
+
+# React Native: lists the files that would be uploaded
+(cd libs/ui/rn && npm pack --dry-run)
+
+# Flutter: validates the staged package
+.github/scripts/stage-flutter-package.sh /tmp/konitor_flutter
+(cd /tmp/konitor_flutter && flutter pub publish --dry-run)
+```
+
+The Flutter check warns that the changelog does not mention the version until Release Please adds the entry. You can ignore that warning.
+
+The checks on each pull request run all three.
+
+## When something fails
+
+- **A secret is missing.** The job stops before it builds and names the secret. Add it, then choose "Re-run failed jobs".
+- **One publish job failed.** Choose "Re-run failed jobs" on the Release Please run. Jobs that succeeded are not repeated.
+- **Run one workflow again.** Start "Publish Kotlin", "Publish CocoaPods", or "Publish npm" from the Actions tab and enter the tag. For "Publish Flutter", select the tag in the branch menu.
+- **A version is broken.** It cannot be replaced. Merge a fix and release the next version.
