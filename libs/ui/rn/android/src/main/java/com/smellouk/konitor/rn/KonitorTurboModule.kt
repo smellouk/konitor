@@ -88,6 +88,10 @@ class KonitorTurboModule(reactContext: ReactApplicationContext) :
         // fire twice.
         Konitor.stop()
         Konitor.clear()
+        // Spans belong to the detectors that were just cleared. Event tokens are kept: they do
+        // not depend on installed modules, and startEvent() is a synchronous JS call that can
+        // overtake this asynchronous start().
+        activeSpans.clear()
         Konitor.apply {
             // Module installation gated by per-module flag (D-08).
             if (config.flag("cpu"))     install(CpuModule)
@@ -150,7 +154,7 @@ class KonitorTurboModule(reactContext: ReactApplicationContext) :
             }
 
             addInfoListener<IssueInfo> { info ->
-                // No INVALID guard — matches established pattern (KonitorModule.kt has none for issues).
+                if (info == IssueInfo.INVALID || info == IssueInfo.UNSUPPORTED) return@addInfoListener
                 emitOnIssue(Arguments.createMap().apply {
                     putString("id",        info.issue.id)
                     putString("type",      info.issue.type.name)
@@ -248,6 +252,8 @@ class KonitorTurboModule(reactContext: ReactApplicationContext) :
     // ─── stop() ───────────────────────────────────────────────────────────
     override fun stop() {
         Konitor.stop()
+        activeSpans.clear()
+        tokenMap.clear()
     }
 
     // ─── Overlay (D-10, D-11) ─────────────────────────────────────────────

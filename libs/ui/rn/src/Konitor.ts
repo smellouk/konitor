@@ -64,6 +64,12 @@ const EVENT_TO_PROP: Record<keyof KonitorEventMap, string> = {
   userEvent: 'onUserEvent',
 };
 
+type GlobalWithHermes = typeof globalThis & {
+  HermesInternal?: {
+    getInstrumentedStats?: () => Record<string, number | undefined>;
+  } | null;
+};
+
 /**
  * Konitor — imperative API for the React Native bridge.
  *
@@ -79,7 +85,7 @@ let _jsPollingTimer: ReturnType<typeof setInterval> | null = null;
 function startJsRuntimePolling(): void {
   if (_jsPollingTimer != null) return;
   _jsPollingTimer = setInterval(() => {
-    const h = (global as any).HermesInternal?.getInstrumentedStats?.();
+    const h = (globalThis as GlobalWithHermes).HermesInternal?.getInstrumentedStats?.();
     if (!h) return;
     // Hermes uses js_* prefix. TypedArray backing stores are external (js_externalBytes),
     // not counted in js_allocatedBytes — add both for accurate "used" reporting.
@@ -101,16 +107,34 @@ function stopJsRuntimePolling(): void {
   }
 }
 
+type GlobalErrorHandler = ReturnType<typeof ErrorUtils.getGlobalHandler>;
+
+let _hostErrorHandler: GlobalErrorHandler | null = null;
+let _konitorErrorHandler: GlobalErrorHandler | null = null;
+
 function hookErrorHandler(): void {
+  // start() may be called repeatedly: a second hook would report every crash twice.
+  if (_konitorErrorHandler != null) return;
   const prev = ErrorUtils.getGlobalHandler();
-  ErrorUtils.setGlobalHandler((error: Error, isFatal?: boolean) => {
+  _hostErrorHandler = prev;
+  _konitorErrorHandler = (error: Error, isFatal?: boolean) => {
     NativeKonitorModule.reportCrash(
       error?.message ?? 'Unknown error',
       error?.stack ?? '',
       isFatal ?? false,
     );
     prev?.(error, isFatal);
-  });
+  };
+  ErrorUtils.setGlobalHandler(_konitorErrorHandler);
+}
+
+function unhookErrorHandler(): void {
+  // If another library wrapped our handler after start(), removing it would drop theirs too:
+  // keep the hook installed so a later start() does not add a second one.
+  if (_konitorErrorHandler == null || ErrorUtils.getGlobalHandler() !== _konitorErrorHandler) return;
+  if (_hostErrorHandler != null) ErrorUtils.setGlobalHandler(_hostErrorHandler);
+  _hostErrorHandler = null;
+  _konitorErrorHandler = null;
 }
 
 export const Konitor = {
@@ -129,6 +153,7 @@ export const Konitor = {
   /** Stop the engine. Idempotent. */
   stop(): void {
     stopJsRuntimePolling();
+    unhookErrorHandler();
     NativeKonitorModule.stop();
   },
 
