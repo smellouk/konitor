@@ -72,7 +72,8 @@ internal class SettingsRepository(
 
     fun updateSettings(s: KonitorUiSettings) {
         _settings.value = s
-        scope.launch { saveSettingsSync(s) }
+        // A failed save must not crash the app; the new settings still apply until it restarts.
+        scope.launch { runCatching { saveSettingsSync(s) } }
     }
 
     private fun saveSettingsSync(s: KonitorUiSettings) {

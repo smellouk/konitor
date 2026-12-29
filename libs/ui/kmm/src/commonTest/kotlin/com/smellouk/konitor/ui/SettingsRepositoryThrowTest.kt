@@ -1,29 +1,35 @@
 package com.smellouk.konitor.ui
 
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.TestCoroutineScheduler
+import kotlinx.coroutines.test.advanceUntilIdle
+import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
-import kotlin.test.assertNotNull
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 
+@OptIn(ExperimentalCoroutinesApi::class)
 @Suppress("IllegalIdentifier")
 class SettingsRepositoryThrowTest {
+    private val testScheduler = TestCoroutineScheduler()
 
-    private val classToTest = SettingsRepository(ThrowingPreferencesStore())
+    private val classToTest = SettingsRepository(
+        ThrowingPreferencesStore(),
+        StandardTestDispatcher(testScheduler)
+    )
 
     @Test
-    fun `should not throw when PreferencesStore throws on load`() {
-        // D-08 contract: SettingsRepository must catch PreferencesStore exceptions during
-        // initialization and return a safe default rather than propagating the exception.
-        // If we reach this assertion, no exception propagated from construction or read.
-        val settings = classToTest.settings.value
-        assertNotNull(settings)
+    fun `should fall back to defaults when PreferencesStore throws on load`() {
+        assertEquals(KonitorUiSettings(), classToTest.settings.value)
     }
 
     @Test
-    fun `should not throw when PreferencesStore throws on updateSettings`() {
-        // D-08 contract: SettingsRepository must catch PreferencesStore exceptions during
-        // saveSettingsSync() and not propagate them to callers of updateSettings().
-        val defaultSettings = classToTest.settings.value
+    fun `should not throw when PreferencesStore throws on updateSettings`() = runTest(testScheduler) {
+        classToTest.updateSettings(KonitorUiSettings(showCpu = false))
+        // Runs the save; runTest fails if it leaves an uncaught exception behind.
+        advanceUntilIdle()
 
-        // Act + Assert — no exception expected
-        classToTest.updateSettings(defaultSettings)
+        assertFalse(classToTest.settings.value.showCpu)
     }
 }
