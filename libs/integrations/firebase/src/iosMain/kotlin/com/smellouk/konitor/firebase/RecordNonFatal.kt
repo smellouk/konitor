@@ -1,9 +1,11 @@
 package com.smellouk.konitor.firebase
 
-import cocoapods.FirebaseCrashlytics.Crashlytics
+import cocoapods.FirebaseCrashlytics.FIRCrashlytics
+import kotlinx.cinterop.ExperimentalForeignApi
 import platform.Foundation.NSError
 import platform.Foundation.NSLocalizedDescriptionKey
 
+@OptIn(ExperimentalForeignApi::class)
 @Suppress("CAST_NEVER_SUCCEEDS")
 internal actual fun recordNonFatal(
     throwable: Throwable,
@@ -22,7 +24,7 @@ internal actual fun recordNonFatal(
             code = 0L,
             userInfo = userInfo
         )
-        Crashlytics.crashlytics().recordError(nsError)
+        FIRCrashlytics.crashlytics().recordError(nsError)
     } catch (t: Throwable) {
         // Firebase not initialized in the host app. Silent no-op.
     }
