@@ -22,7 +22,7 @@ Pod::Spec.new do |s|
   DESC
   s.homepage     = 'https://github.com/smellouk/konitor'
   s.license      = { :type => 'Apache-2.0' }
-  s.author       = { 'smellouk' => 'sidali.mellouk@zattoo.com' }
+  s.author       = { 'smellouk' => 's.mellouk@live.com' }
   s.ios.deployment_target  = '14.0'
   s.tvos.deployment_target = '13.0'  # Phase 15: react-native-tvos support (D-19)
   s.source       = { :path => '.' }

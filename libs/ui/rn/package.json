@@ -12,7 +12,7 @@
     "tsc": "tsc --noEmit"
   },
   "keywords": ["react-native", "performance", "monitoring", "konitor", "turbomodule"],
-  "author": "smellouk <sidali.mellouk@zattoo.com>",
+  "author": "smellouk <s.mellouk@live.com>",
   "license": "Apache-2.0",
   "homepage": "https://github.com/smellouk/konitor",
   "codegenConfig": {

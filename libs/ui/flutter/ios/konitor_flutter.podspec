@@ -10,7 +10,7 @@ Pod::Spec.new do |s|
   DESC
   s.homepage         = 'https://github.com/smellouk/konitor'
   s.license          = { :type => 'Apache-2.0' }
-  s.author           = { 'smellouk' => 'sidali.mellouk@zattoo.com' }
+  s.author           = { 'smellouk' => 's.mellouk@live.com' }
   s.source           = { :path => '.' }
   s.source_files     = 'Classes/**/*.swift'
   s.ios.deployment_target = '14.0'

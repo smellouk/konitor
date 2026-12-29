@@ -103,7 +103,7 @@ class KonitorPublishPlugin : Plugin<Project> {
                             developer {
                                 id.set("smellouk")
                                 name.set("Sidali Mellouk")
-                                email.set("sidali.mellouk@zattoo.com")
+                                email.set("s.mellouk@live.com")
                                 url.set("https://github.com/smellouk/")
                             }
                         }
