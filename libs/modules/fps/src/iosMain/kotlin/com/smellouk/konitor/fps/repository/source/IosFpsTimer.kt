@@ -14,6 +14,7 @@ import platform.QuartzCore.CADisplayLink
 import platform.posix.CLOCK_MONOTONIC
 import platform.posix.clock_gettime
 import platform.posix.timespec
+import kotlin.concurrent.Volatile
 
 @OptIn(kotlin.experimental.ExperimentalObjCName::class)
 @ObjCName("KonitorFpsDisplayLinkTarget")
@@ -26,14 +27,17 @@ internal class DisplayLinkTarget(val callback: () -> Unit) : NSObject() {
 internal object IosFpsTimer {
     private var displayLink: CADisplayLink? = null
     private var linkTarget: DisplayLinkTarget? = null
-    private val frameListeners = mutableListOf<(Long) -> Unit>()
+
+    // Replaced, never mutated: the display link iterates it on the main thread.
+    @Volatile
+    private var frameListeners: List<(Long) -> Unit> = emptyList()
 
     fun addFrameListener(listener: (Long) -> Unit) {
-        if (!frameListeners.contains(listener)) frameListeners.add(listener)
+        if (!frameListeners.contains(listener)) frameListeners += listener
     }
 
     fun removeFrameListener(listener: (Long) -> Unit) {
-        frameListeners.remove(listener)
+        frameListeners -= listener
     }
 
     fun start() {
@@ -53,7 +57,7 @@ internal object IosFpsTimer {
 
     fun clean() {
         stop()
-        frameListeners.clear()
+        frameListeners = emptyList()
     }
 
     private fun currentTimeNanos(): Long = memScoped {

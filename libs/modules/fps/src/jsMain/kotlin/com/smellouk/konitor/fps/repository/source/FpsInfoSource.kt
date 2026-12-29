@@ -19,7 +19,14 @@ internal class FpsInfoSource {
         JsFpsTimer.setFrameListener(frameListener)
     }
 
-    fun getFpsInfoDto(): FpsInfoDto = if (currentFrameCount == 0) {
+    fun getFpsInfoDto(): FpsInfoDto {
+        // The timer is shared and may have dropped this listener since: building another
+        // FpsModule replaces it and clean() removes it. The polled source is the live one.
+        JsFpsTimer.setFrameListener(frameListener)
+        return drain()
+    }
+
+    private fun drain(): FpsInfoDto = if (currentFrameCount == 0) {
         FpsInfoDto.INVALID
     } else {
         FpsInfoDto(

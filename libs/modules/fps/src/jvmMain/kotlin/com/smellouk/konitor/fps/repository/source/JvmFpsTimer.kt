@@ -6,6 +6,7 @@ import java.util.concurrent.TimeUnit
 
 internal object JvmFpsTimer {
     private var executor: ScheduledExecutorService? = null
+    @Volatile
     private var frameListener: ((Long) -> Unit)? = null
 
     fun setFrameListener(listener: (Long) -> Unit) {

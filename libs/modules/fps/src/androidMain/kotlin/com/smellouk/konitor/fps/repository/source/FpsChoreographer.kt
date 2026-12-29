@@ -21,6 +21,8 @@ internal object FpsChoreographer {
             }
         }
     }
+
+    @Volatile
     private var frameListener: FpsChoreographerFrameListener? = null
 
     fun setFrameListener(listener: FpsChoreographerFrameListener) {

@@ -1,36 +1,20 @@
 package com.smellouk.konitor.fps.repository.source
 
-import com.smellouk.konitor.api.nanosToSeconds
 import com.smellouk.konitor.fps.repository.FpsInfoDto
 
 internal class FpsInfoSource {
-    @Volatile private var currentFrameCount: Int = 0
-    @Volatile private var startFrameTimeNanos: Long = 0
-    @Volatile private var currentFrameTimeNanos: Long = 0
+    private val frameCounter = FrameCounter()
 
-    internal val frameListener: (Long) -> Unit = { frameTimeNanos ->
-        currentFrameCount++
-        if (startFrameTimeNanos == 0L) {
-            startFrameTimeNanos = frameTimeNanos
-        }
-        currentFrameTimeNanos = frameTimeNanos
-    }
+    internal val frameListener: (Long) -> Unit = frameCounter::onFrame
 
     init {
         JvmFpsTimer.setFrameListener(frameListener)
     }
 
-    fun getFpsInfoDto(): FpsInfoDto = if (currentFrameCount == 0) {
-        FpsInfoDto.INVALID
-    } else {
-        FpsInfoDto(
-            currentFrameCount = currentFrameCount,
-            startFrameTimeInSeconds = startFrameTimeNanos.nanosToSeconds(),
-            currentFrameTimeInSeconds = currentFrameTimeNanos.nanosToSeconds()
-        ).also {
-            startFrameTimeNanos = 0
-            currentFrameTimeNanos = 0
-            currentFrameCount = 0
-        }
+    fun getFpsInfoDto(): FpsInfoDto {
+        // The timer is shared and may have dropped this listener since: building another
+        // FpsModule replaces it and clean() removes it. The polled source is the live one.
+        JvmFpsTimer.setFrameListener(frameListener)
+        return frameCounter.drain()
     }
 }

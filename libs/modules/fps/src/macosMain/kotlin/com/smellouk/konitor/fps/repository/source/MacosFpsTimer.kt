@@ -7,17 +7,20 @@ import kotlinx.cinterop.ptr
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import platform.posix.CLOCK_MONOTONIC
 import platform.posix.clock_gettime
 import platform.posix.timespec
+import kotlin.concurrent.Volatile
 
 @OptIn(ExperimentalForeignApi::class)
 internal object MacosFpsTimer {
-    private val scope = CoroutineScope(Dispatchers.Default)
+    private val scope = CoroutineScope(Dispatchers.Default + SupervisorJob())
     private var job: Job? = null
+    @Volatile
     private var frameListener: ((Long) -> Unit)? = null
 
     fun setFrameListener(listener: (Long) -> Unit) {
