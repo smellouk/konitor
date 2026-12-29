@@ -42,3 +42,11 @@ internal sealed class NotificationLine {
         val COLOR_TEXT = 0xFFCDD6F4.toInt() // Values
     }
 }
+
+/** One line for the collapsed notification, e.g. "CPU 23% • FPS 60 • RAM 412 MB". */
+internal fun NotificationContent.summary(): String = lines.joinToString(" • ") { line ->
+    when (line) {
+        is NotificationLine.Metric -> "${line.label} ${line.value}"
+        is NotificationLine.Text -> line.text
+    }
+}

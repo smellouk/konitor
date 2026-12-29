@@ -1,7 +1,10 @@
 package com.smellouk.konitor.android
 
+import android.Manifest
+import android.os.Build
 import android.os.Bundle
 import androidx.appcompat.app.AppCompatActivity
+import androidx.core.app.ActivityCompat
 import com.google.android.material.tabs.TabLayout
 import com.smellouk.konitor.Konitor
 import com.smellouk.konitor.api.Logger
@@ -52,6 +55,14 @@ class MainActivity : AppCompatActivity() {
         setContentView(R.layout.activity_main)
         setupTabs()
         setupKonitor()
+        requestNotificationPermission()
+    }
+
+    // Konitor never asks for this itself: without it the metrics notification stays hidden.
+    private fun requestNotificationPermission() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            ActivityCompat.requestPermissions(this, arrayOf(Manifest.permission.POST_NOTIFICATIONS), 0)
+        }
     }
 
     private fun setupTabs() {

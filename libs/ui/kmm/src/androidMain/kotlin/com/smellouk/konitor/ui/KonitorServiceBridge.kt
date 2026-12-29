@@ -9,4 +9,7 @@ import kotlinx.coroutines.flow.StateFlow
 internal object KonitorServiceBridge {
     @Volatile var state: StateFlow<KonitorUiState>? = null
     @Volatile var settings: StateFlow<KonitorUiSettings>? = null
+
+    /** Invoked when the user removed the app's last task from recents. */
+    @Volatile var onAppClosed: (() -> Unit)? = null
 }

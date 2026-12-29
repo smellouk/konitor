@@ -101,6 +101,7 @@ internal class KonitorNotificationManager(
         return NotificationCompat.Builder(context, CHANNEL_ID)
             .setSmallIcon(android.R.drawable.ic_dialog_info)
             .setContentTitle(content.title)
+            .setContentText(content.summary())
             .setSubText(content.subtitle)
             .setColor(COLOR_BASE)
             .setColorized(true)

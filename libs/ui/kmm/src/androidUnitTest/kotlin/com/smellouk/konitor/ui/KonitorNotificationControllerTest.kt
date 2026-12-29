@@ -1,5 +1,6 @@
 package com.smellouk.konitor.ui
 
+import android.app.NotificationManager
 import android.content.Context
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -10,6 +11,7 @@ import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.robolectric.Shadows.shadowOf
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
@@ -72,6 +74,24 @@ class KonitorNotificationControllerTest {
     }
 
     @Test
+    fun `closing the app removes the notification until a host activity resumes`() = runTest {
+        val settings = settingsFlow(enabled = true)
+        val controller = newController(settings)
+        val posted = shadowOf(context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager)
+        controller.start()
+        assertEquals(1, posted.size())
+
+        KonitorServiceBridge.onAppClosed?.invoke()
+        assertEquals(0, posted.size())
+        assertEquals(listOf("start", "stop"), calls)
+
+        controller.onHostResumed()
+        assertEquals(1, posted.size())
+        assertEquals(listOf("start", "stop", "start"), calls)
+        controller.stop()
+    }
+
+    @Test
     fun `stop clears the bridge, stops the service and ignores later changes`() = runTest {
         val settings = settingsFlow(enabled = true)
         val controller = newController(settings)
@@ -85,6 +105,7 @@ class KonitorNotificationControllerTest {
 
         assertNull(KonitorServiceBridge.state)
         assertNull(KonitorServiceBridge.settings)
+        assertNull(KonitorServiceBridge.onAppClosed)
         assertEquals(listOf("start", "stop"), calls)
     }
 }

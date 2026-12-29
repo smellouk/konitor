@@ -250,4 +250,15 @@ class NotificationContentBuilderTest {
         assertTrue(text.endsWith("…"))
         assertTrue(text.length <= "Last: ".length + 30 + 1) // +1 for ellipsis char
     }
+
+    @Test
+    fun `summary joins metrics and text on one line`() {
+        val metrics = NotificationContent("Konitor", "", listOf(
+            NotificationLine.Metric("CPU", "23%", 1, NotificationLine.COLOR_BLUE),
+            NotificationLine.Metric("FPS", "60", 5, NotificationLine.COLOR_GREEN)
+        ))
+        val text = NotificationContent("Konitor", "", listOf(NotificationLine.Text("No issues detected")))
+        assertEquals("CPU 23% • FPS 60", metrics.summary())
+        assertEquals("No issues detected", text.summary())
+    }
 }

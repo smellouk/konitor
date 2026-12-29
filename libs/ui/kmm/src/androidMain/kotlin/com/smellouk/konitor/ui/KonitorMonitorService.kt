@@ -1,5 +1,6 @@
 package com.smellouk.konitor.ui
 
+import android.app.ActivityManager
 import android.app.Service
 import android.content.Context
 import android.content.Intent
@@ -38,6 +39,17 @@ internal class KonitorMonitorService : Service() {
             enterForeground(NotificationContentBuilder.build(state, settings))
         }
         return START_NOT_STICKY
+    }
+
+    override fun onTaskRemoved(rootIntent: Intent?) {
+        if (!hasRemainingTasks()) KonitorServiceBridge.onAppClosed?.invoke()
+    }
+
+    private fun hasRemainingTasks(): Boolean = try {
+        val manager = getSystemService(Context.ACTIVITY_SERVICE) as? ActivityManager
+        manager?.appTasks.orEmpty().isNotEmpty()
+    } catch (_: Exception) {
+        false // D-06
     }
 
     // API 35+: dataSync services are limited to about 6 hours per day. Not stopping here

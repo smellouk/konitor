@@ -29,14 +29,18 @@ internal class KonitorNotificationController(
     private val notificationManager = KonitorNotificationManager(context, dispatcher)
     private val scope = CoroutineScope(dispatcher + SupervisorJob())
 
+    // Main thread only, like every caller of this class.
+    private var isAppClosed = false
+
     fun start() {
         KonitorServiceBridge.state = state
         KonitorServiceBridge.settings = settings
+        KonitorServiceBridge.onAppClosed = ::onAppClosed
         notificationManager.start(state, settings)
         scope.launch {
             settings.map { it.notificationEnabled }
                 .distinctUntilChanged()
-                .collect { enabled -> if (enabled) startService() else stopService() }
+                .collect { enabled -> if (enabled && !isAppClosed) startService() else stopService() }
         }
     }
 
@@ -46,13 +50,29 @@ internal class KonitorNotificationController(
      * again whenever a host activity resumes. Harmless when the service is already running.
      */
     fun onHostResumed() {
+        if (isAppClosed) {
+            isAppClosed = false
+            notificationManager.start(state, settings)
+        }
         if (settings.value.notificationEnabled) startService()
+    }
+
+    /**
+     * The foreground service keeps the process alive after the app is swiped away from
+     * recents, so without this the notification would outlive the app. [onHostResumed]
+     * brings it back.
+     */
+    private fun onAppClosed() {
+        isAppClosed = true
+        stopService()
+        notificationManager.cancel()
     }
 
     fun stop() {
         scope.cancel()
         KonitorServiceBridge.state = null
         KonitorServiceBridge.settings = null
+        KonitorServiceBridge.onAppClosed = null
         stopService()
         notificationManager.clear()
     }
