@@ -27,11 +27,12 @@ open class Performance<C : Config, W : IWatcher<I>, I : Info>(
         if (config.intervalInMs <= 0) {
             return false
         }
-        if (isInitialized()) {
-            return true
-        }
+        // Always take the latest values: after clear()/uninstall() the same instance may be
+        // installed again with a new listener list, and the old one is no longer reachable.
         this.config = config
         this.listeners = listeners
+        installedAt = 0L
+        lastValidSampleAt = 0L
         return true
     }
 
