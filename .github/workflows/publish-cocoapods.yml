@@ -1,54 +1,88 @@
-# Builds the Konitor XCFramework on macOS, attaches the zipped framework
-# to the GitHub Release as Konitor.xcframework.zip, then publishes the
-# podspec to CocoaPods trunk so the source URL is resolvable for consumers.
+# Builds the XCFramework of a root release (tag v*), attaches it to the GitHub release, and
+# publishes the podspec that downloads it from there.
+# Called by release-please.yml; run it by hand to retry a release.
 name: Publish CocoaPods
 
 on:
-  release:
-    types: [published]
+  workflow_call:
+    inputs:
+      tag:
+        description: Release tag, for example v1.0.0
+        type: string
+        required: true
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Release tag, for example v1.0.0
+        type: string
+        required: true
+
+permissions:
+  contents: read
 
 jobs:
   publish:
-    # Only run for root-component releases (tag starts with v); skip RN releases.
-    if: ${{ !startsWith(github.event.release.tag_name, 'libs/ui/rn-') }}
+    name: XCFramework and podspec
     runs-on: macos-latest
+    timeout-minutes: 90
     permissions:
       contents: write
     steps:
+      - name: Check that the secrets are configured
+        env:
+          COCOAPODS_TRUNK_TOKEN: ${{ secrets.COCOAPODS_TRUNK_TOKEN }}
+        run: |
+          missing=0
+          for name in COCOAPODS_TRUNK_TOKEN; do
+            if [ -z "${!name}" ]; then
+              echo "::error::The repository secret $name is missing. See docs/PUBLISHING.md."
+              missing=1
+            fi
+          done
+          exit "$missing"
+
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
-          ref: ${{ github.event.release.tag_name }}
+          ref: ${{ inputs.tag }}
+
+      - name: Check that the tag matches VERSION_NAME
+        env:
+          TAG: ${{ inputs.tag }}
+        run: |
+          version=$(sed -n 's/^VERSION_NAME=//p' gradle.properties)
+          if [ "$TAG" != "v$version" ]; then
+            echo "::error::Tag $TAG does not match VERSION_NAME $version"
+            exit 1
+          fi
 
       - name: Configure JDK
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v6
         with:
           distribution: temurin
           java-version: 17
 
       - name: Set up Gradle
-        uses: gradle/actions/setup-gradle@v4
+        uses: gradle/actions/setup-gradle@v5
 
       - name: Build XCFramework
         run: ./gradlew :libs:apple-sdk:assembleKonitorReleaseXCFramework --no-configuration-cache
 
-      - name: Verify XCFramework output
-        run: |
-          test -d libs/apple-sdk/build/XCFrameworks/release/Konitor.xcframework \
-            || (echo "Konitor.xcframework directory missing" && exit 1)
-
+      # The podspec names the license file, so it has to be in the archive.
       - name: Zip XCFramework
-        working-directory: libs/apple-sdk/build/XCFrameworks/release
-        run: zip -r Konitor.xcframework.zip Konitor.xcframework
-
-      - name: Upload XCFramework to GitHub Release
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          TAG: ${{ github.event.release.tag_name }}
         run: |
-          gh release upload "$TAG" \
-            libs/apple-sdk/build/XCFrameworks/release/Konitor.xcframework.zip \
-            --clobber
+          cp LICENSE.txt libs/apple-sdk/build/XCFrameworks/release/
+          cd libs/apple-sdk/build/XCFrameworks/release
+          test -f Konitor.xcframework/Info.plist
+          zip -qry Konitor.xcframework.zip Konitor.xcframework LICENSE.txt
+
+      - name: Attach XCFramework to the GitHub release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ inputs.tag }}
+        run: >
+          gh release upload "$TAG"
+          libs/apple-sdk/build/XCFrameworks/release/Konitor.xcframework.zip --clobber
 
       - name: Push to CocoaPods trunk
         env:

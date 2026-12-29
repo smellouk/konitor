@@ -1,52 +1,255 @@
-# Pipeline to run checks on a created Pull Request.
-# Two parallel jobs: gradle (build/test/lint) and commitlint (PR title validation).
-name: Pull request checker
+# Checks every pull request and every push to main.
+#   kotlin:       detekt, Android lint, JVM and Android unit tests, debug builds (Linux)
+#   apple:        macOS and iOS simulator tests, XCFramework (macOS)
+#   packages:     publishes every Maven artifact to a local folder, without credentials (macOS)
+#   react-native: type check, lint and tests of the npm package and its demo
+#   flutter:      analysis and tests of the plugin and its demo
+#   commitlint:   PR title follows Conventional Commits
+name: Checks
 
 on:
   pull_request:
     branches:
-      - develop
+      - main
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
 
 concurrency:
-  group: ${{ github.head_ref }}
-  cancel-in-progress: true
+  group: checks-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
-  gradle:
-    name: Pull request checker
+  kotlin:
+    name: Kotlin (Linux)
     runs-on: ubuntu-latest
+    timeout-minutes: 60
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
-
-      - name: Cache Gradle Files
-        uses: actions/cache@v4
-        with:
-          path: |
-            ~/.gradle/caches/
-            ~/.gradle/wrapper/
-          key: cache-gradle
+        uses: actions/checkout@v7
 
       - name: Configure JDK
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v6
         with:
           distribution: temurin
           java-version: 17
 
-      - name: Gradle detekting
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v5
+
+      - name: Detekt
         run: ./gradlew detekt
 
-      - name: Gradle linting
-        run: ./gradlew lint
+      # `test` covers Android unit tests only; multiplatform modules need jvmTest as well.
+      - name: Unit tests
+        run: ./gradlew test jvmTest --continue
 
-      - name: Gradle Testing
-        run: ./gradlew test
+      - name: Android lint
+        run: ./gradlew lint --continue
 
-      - name: Gradle Assembling
-        run: ./gradlew assemble
+      - name: Build Android and JVM
+        run: ./gradlew assembleDebug jvmJar
+
+      - name: Upload reports
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: kotlin-reports
+          path: "**/build/reports/"
+          retention-days: 7
+
+  apple:
+    name: Apple (macOS)
+    runs-on: macos-latest
+    timeout-minutes: 90
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Configure JDK
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v5
+
+      # Sentry and Firebase tests need their native SDKs at link time, which only a consumer
+      # app provides. Their common code is covered by the JVM and Android tests.
+      - name: Tests
+        run: >
+          ./gradlew
+          :libs:api:macosArm64Test :libs:engine:macosArm64Test
+          :libs:modules:cpu:macosArm64Test :libs:modules:fps:macosArm64Test
+          :libs:modules:memory:macosArm64Test :libs:modules:network:macosArm64Test
+          :libs:modules:issues:macosArm64Test :libs:modules:jank:macosArm64Test
+          :libs:modules:gc:macosArm64Test :libs:modules:thermal:macosArm64Test
+          :libs:modules:gpu:macosArm64Test
+          :libs:api:iosSimulatorArm64Test :libs:engine:iosSimulatorArm64Test
+          :libs:modules:cpu:iosSimulatorArm64Test :libs:modules:fps:iosSimulatorArm64Test
+          :libs:modules:memory:iosSimulatorArm64Test :libs:modules:network:iosSimulatorArm64Test
+          :libs:modules:issues:iosSimulatorArm64Test :libs:ui:kmm:iosSimulatorArm64Test
+          --continue
+
+      - name: Build XCFramework
+        run: ./gradlew :libs:apple-sdk:assembleKonitorReleaseXCFramework --no-configuration-cache
+
+      - name: Upload reports
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: apple-reports
+          path: "**/build/reports/"
+          retention-days: 7
+
+  packages:
+    name: Maven packages (macOS)
+    runs-on: macos-latest
+    timeout-minutes: 90
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Configure JDK
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v5
+
+      # Builds every target of every published module, so a target that no longer compiles is
+      # found here and not in the middle of a release.
+      - name: Publish to a local folder
+        run: ./gradlew publishAllPublicationsToLocalMavenRepository --no-configuration-cache --continue
+
+      - name: Check the published artifacts
+        run: .github/scripts/check-maven-packages.sh build/maven
+
+  react-native:
+    name: React Native
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    defaults:
+      run:
+        working-directory: demos/react-native
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Configure Node
+        uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: demos/react-native/package-lock.json
+
+      # The postinstall script runs an Android codegen build, which these checks do not need.
+      - name: Install dependencies
+        run: npm ci --ignore-scripts
+
+      # The package has no dependencies of its own to install; it uses the demo's.
+      - name: Link dependencies into the package
+        run: ln -s ../../../demos/react-native/node_modules ../../libs/ui/rn/node_modules
+
+      - name: Type check the package
+        working-directory: libs/ui/rn
+        run: ./node_modules/.bin/tsc --noEmit
+
+      - name: Test the package
+        working-directory: libs/ui/rn
+        run: ./node_modules/.bin/jest
+
+      - name: Check the package contents
+        working-directory: libs/ui/rn
+        run: npm pack --dry-run
+
+      - name: Type check the demo
+        run: npx --no-install tsc --noEmit
+
+      - name: Lint the demo
+        run: npx --no-install eslint . --quiet
+
+      - name: Test the demo
+        run: npx --no-install jest
+
+      - name: Configure JDK
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v5
+
+      # Release builds leave out the overlay, so code that needs it only fails here. The linked
+      # node_modules folder contains itself and would send Gradle into an endless loop.
+      - name: Compile the Android code
+        run: |
+          rm ../../libs/ui/rn/node_modules
+          ../../gradlew -p android :app:compileDebugKotlin :app:compileReleaseKotlin
+
+  flutter:
+    name: Flutter
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: 3.16.0
+          cache: true
+
+      - name: Analyze the plugin
+        working-directory: libs/ui/flutter
+        run: |
+          flutter pub get
+          flutter analyze
+
+      - name: Validate the package for pub.dev
+        run: |
+          .github/scripts/stage-flutter-package.sh "$RUNNER_TEMP/konitor_flutter"
+          cd "$RUNNER_TEMP/konitor_flutter"
+          # Release Please adds the changelog entry later, and pub.dev warns while it is missing.
+          version=$(sed -n 's/^version: *//p' pubspec.yaml)
+          grep -qF "$version" CHANGELOG.md || printf '\n## %s\n' "$version" >> CHANGELOG.md
+          flutter pub get
+          flutter pub publish --dry-run
+
+      - name: Analyze and test the demo
+        working-directory: demos/flutter
+        run: |
+          flutter pub get
+          flutter analyze --no-fatal-infos
+          flutter test
+
+      - name: Configure JDK
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v5
+
+      # Release builds leave out the overlay, so code that needs it only fails here.
+      - name: Build the demo for Android
+        working-directory: demos/flutter
+        run: flutter build apk --release
 
   commitlint:
-    name: PR title lint
+    name: PR title
+    if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
     permissions:
       pull-requests: read
@@ -55,3 +258,11 @@ jobs:
         uses: amannn/action-semantic-pull-request@v6
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          types: |
+            feat
+            fix
+            chore
+            docs
+            test
+            refactor

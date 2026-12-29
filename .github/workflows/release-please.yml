@@ -1,5 +1,11 @@
-# Release Please — opens version-bump PRs from Conventional Commits and creates
-# GitHub Releases on merge. Downstream publish workflows trigger on: release: types: [published].
+# Keeps a release pull request open, built from the Conventional Commits on main. Merging that
+# pull request creates the tags and GitHub releases, and then this workflow publishes:
+#   v*                        Maven Central, GitHub Packages, CocoaPods
+#   react-native-konitor-v*   npm
+#   konitor_flutter-v*        pub.dev
+#
+# Publishing is started from here because releases created with GITHUB_TOKEN do not trigger
+# `on: release` workflows. See docs/PUBLISHING.md.
 name: Release Please
 
 on:
@@ -8,25 +14,124 @@ on:
       - main
 
 permissions:
-  contents: write
-  issues: write
-  pull-requests: write
+  contents: read
+
+concurrency:
+  group: release-please
+  cancel-in-progress: false
 
 jobs:
   release-please:
+    name: Release pull request
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      issues: write
+      pull-requests: write
     outputs:
-      releases_created: ${{ steps.release.outputs.releases_created }}
-      tag_name: ${{ steps.release.outputs.tag_name }}
-      upload_url: ${{ steps.release.outputs.upload_url }}
-      rn_release_created: ${{ steps.release.outputs['libs/ui/rn--release_created'] }}
-      rn_tag_name: ${{ steps.release.outputs['libs/ui/rn--tag_name'] }}
+      konitor_created: ${{ steps.release.outputs.release_created }}
+      konitor_tag: ${{ steps.release.outputs.tag_name }}
+      rn_created: ${{ steps.release.outputs['libs/ui/rn--release_created'] }}
+      rn_tag: ${{ steps.release.outputs['libs/ui/rn--tag_name'] }}
+      flutter_created: ${{ steps.release.outputs['libs/ui/flutter--release_created'] }}
+      flutter_tag: ${{ steps.release.outputs['libs/ui/flutter--tag_name'] }}
     steps:
+      # With the optional RELEASE_PLEASE_TOKEN (a personal access token), the checks also run
+      # on the release pull request. GITHUB_TOKEN does everything else.
       - name: Run Release Please
         id: release
-        uses: googleapis/release-please-action@v4
+        uses: googleapis/release-please-action@v5
         with:
-          token: ${{ secrets.RELEASE_PLEASE_TOKEN }}
+          token: ${{ secrets.RELEASE_PLEASE_TOKEN || secrets.GITHUB_TOKEN }}
           config-file: release-please-config.json
           manifest-file: .release-please-manifest.json
           target-branch: main
+
+  release-notes:
+    name: Add installation notes
+    needs: release-please
+    if: needs.release-please.outputs.konitor_created || needs.release-please.outputs.rn_created || needs.release-please.outputs.flutter_created
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Append installation notes to the releases
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          KONITOR_TAG: ${{ needs.release-please.outputs.konitor_tag }}
+          RN_TAG: ${{ needs.release-please.outputs.rn_tag }}
+          FLUTTER_TAG: ${{ needs.release-please.outputs.flutter_tag }}
+        run: |
+          append() {
+            tag="$1"
+            template=".github/release-notes/$2.md"
+            [ -n "$tag" ] || return 0
+            gh release view "$tag" --json body --jq .body > body.md
+            # A rerun must not add the notes twice.
+            if grep -q '^## Installation' body.md; then return 0; fi
+            { echo; sed "s/{{version}}/${tag##*v}/g" "$template"; } >> body.md
+            gh release edit "$tag" --notes-file body.md
+          }
+          append "$KONITOR_TAG" kotlin
+          append "$RN_TAG" react-native
+          append "$FLUTTER_TAG" flutter
+
+  kotlin:
+    name: Kotlin
+    needs: release-please
+    if: needs.release-please.outputs.konitor_created
+    permissions:
+      contents: read
+      packages: write
+    uses: ./.github/workflows/publish-kotlin.yml
+    with:
+      tag: ${{ needs.release-please.outputs.konitor_tag }}
+    secrets: inherit
+
+  cocoapods:
+    name: CocoaPods
+    needs: release-please
+    if: needs.release-please.outputs.konitor_created
+    permissions:
+      contents: write
+    uses: ./.github/workflows/publish-cocoapods.yml
+    with:
+      tag: ${{ needs.release-please.outputs.konitor_tag }}
+    secrets: inherit
+
+  # The npm and pub.dev packages depend on the Kotlin and CocoaPods artifacts of the same
+  # release, so they wait for those. When only a wrapper is released, those jobs are skipped.
+  npm:
+    name: npm
+    needs: [release-please, kotlin, cocoapods]
+    if: >-
+      !cancelled() && needs.release-please.outputs.rn_created
+      && needs.kotlin.result != 'failure' && needs.cocoapods.result != 'failure'
+    permissions:
+      contents: read
+      id-token: write
+    uses: ./.github/workflows/publish-npm.yml
+    with:
+      tag: ${{ needs.release-please.outputs.rn_tag }}
+    secrets: inherit
+
+  # pub.dev only trusts workflows that run on the tag itself, so this one is dispatched there
+  # instead of called.
+  flutter:
+    name: pub.dev
+    needs: [release-please, kotlin, cocoapods]
+    if: >-
+      !cancelled() && needs.release-please.outputs.flutter_created
+      && needs.kotlin.result != 'failure' && needs.cocoapods.result != 'failure'
+    runs-on: ubuntu-latest
+    permissions:
+      actions: write
+    steps:
+      - name: Start the pub.dev workflow on the tag
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ needs.release-please.outputs.flutter_tag }}
+        run: gh workflow run publish-flutter.yml --repo "$GITHUB_REPOSITORY" --ref "$TAG"
