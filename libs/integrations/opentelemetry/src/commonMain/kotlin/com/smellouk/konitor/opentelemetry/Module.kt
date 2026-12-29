@@ -7,10 +7,10 @@ import com.smellouk.konitor.api.KonitorDslMarker
  *
  * Usage:
  * ```
- * Konitor
- *   .install(CpuModule)
- *   .install(MemoryModule)
- *   .addIntegration(
+ * Konitor.apply {
+ *   install(CpuModule)
+ *   install(MemoryModule)
+ *   addIntegration(
  *     OpenTelemetryModule(otlpEndpointUrl = "https://otlp-gateway.example.com/v1/metrics") {
  *       otlpAuthToken = "Bearer glc_eyJ..."  // full header value, caller owns the scheme prefix
  *       forwardCpu = true
@@ -19,6 +19,7 @@ import com.smellouk.konitor.api.KonitorDslMarker
  *       exportIntervalSeconds = 30L
  *     }
  *   )
+ * }
  * ```
  *
  * Per Phase 16 D-04 + D-09. The endpoint URL is required and must start with `http://`

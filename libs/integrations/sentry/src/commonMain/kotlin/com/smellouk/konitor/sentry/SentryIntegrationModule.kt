@@ -25,12 +25,9 @@ import io.sentry.kotlin.multiplatform.protocol.Breadcrumb
  * every metric module. The breadcrumb message captures `info.toString()` directly so the
  * full Info shape is visible in Sentry.
  *
- * For CPU, [extractRatioFromToString] reads `totalUseRatio` (0..1) and scales by 100 before
- * comparing against [SentryConfig.forwardCpuAbove] (in percent).
- * For memory, [extractMemoryAllocRatioPercent] anchors on named fields `allocatedInMb` and
- * `maxMemoryInMb` to compute `allocatedInMb / maxMemoryInMb * 100`, compared against
- * [SentryConfig.forwardMemoryAbove] (in percent).
- * For FPS, the value is forwarded directly without extraction (no threshold, per D-11).
+ * [cpuPercent] and [memoryPercent] are compared against [SentryConfig.forwardCpuAbove] and
+ * [SentryConfig.forwardMemoryAbove]. FPS has no threshold (per D-11). Invalid and unsupported
+ * readings are never forwarded.
  *
  * Per Phase 16 D-05 + D-08 + D-10 + D-11; threats T-16-02, T-16-04 mitigated by try/catch
  * around every Sentry SDK call AND an Info.INVALID guard.
@@ -67,7 +64,7 @@ public class SentryIntegrationModule internal constructor(
                 "issue" -> if (config.forwardIssues) handleIssue(event)
                 "cpu"   -> handleCpuMetric(event, threshold = config.forwardCpuAbove, category = "konitor.cpu")
                 "memory" -> handleMemoryMetric(event, threshold = config.forwardMemoryAbove, category = "konitor.memory")
-                "fps"   -> if (config.forwardFps) handleBreadcrumb(event, category = "konitor.fps", level = SentryLevel.INFO)
+                "fps"   -> handleFpsMetric(event)
                 "event" -> handleUserEvent(event)
                 else    -> Unit // unsupported moduleName — silently drop
             }
@@ -88,9 +85,8 @@ public class SentryIntegrationModule internal constructor(
 
     private fun handleCpuMetric(event: KonitorEvent, threshold: Float?, category: String) {
         if (threshold == null) return
-        val ratio = extractRatioFromToString(event.info) ?: return
-        // CpuInfo.totalUseRatio is 0..1; threshold is in percent (e.g., 80f for 80%).
-        val percent = ratio * 100f
+        // threshold is in percent (e.g., 80f for 80%).
+        val percent = cpuPercent(event.info) ?: return
         if (percent > threshold) {
             handleBreadcrumb(event, category = category, level = SentryLevel.WARNING, valueOverride = percent)
         }
@@ -98,11 +94,16 @@ public class SentryIntegrationModule internal constructor(
 
     private fun handleMemoryMetric(event: KonitorEvent, threshold: Float?, category: String) {
         if (threshold == null) return
-        val percent = extractMemoryAllocRatioPercent(event.info) ?: return
+        val percent = memoryPercent(event.info) ?: return
         // threshold is in percent (e.g., 85f for 85%).
         if (percent > threshold) {
             handleBreadcrumb(event, category = category, level = SentryLevel.WARNING, valueOverride = percent)
         }
+    }
+
+    private fun handleFpsMetric(event: KonitorEvent) {
+        if (!config.forwardFps || fpsValue(event.info) == null) return
+        handleBreadcrumb(event, category = "konitor.fps", level = SentryLevel.INFO)
     }
 
     private fun handleBreadcrumb(
@@ -144,32 +145,5 @@ public class SentryIntegrationModule internal constructor(
             this.level = SentryLevel.INFO
         }
         Sentry.addBreadcrumb(crumb)
-    }
-
-    /**
-     * Pulls the first floating-point number from `info.toString()`. Used for CPU:
-     * `CpuInfo(totalUseRatio=0.85)` returns 0.85 (a 0..1 ratio).
-     * Returns null if no number is found.
-     */
-    private fun extractRatioFromToString(info: Info): Float? {
-        val s = info.toString()
-        val regex = Regex("-?\\d+(\\.\\d+)?")
-        val match = regex.find(s) ?: return null
-        return match.value.toFloatOrNull()
-    }
-
-    /**
-     * Extracts memory allocation as a percentage from `info.toString()` by anchoring
-     * on the named fields `allocatedInMb` and `maxMemoryInMb` in `MemoryInfo.toString()`.
-     * Returns `(allocatedInMb / maxMemoryInMb) * 100f`, or null if extraction fails.
-     */
-    private fun extractMemoryAllocRatioPercent(info: Info): Float? {
-        val s = info.toString()
-        val allocated = Regex("allocatedInMb=(-?\\d+(?:\\.\\d+)?)").find(s)
-            ?.groupValues?.get(1)?.toFloatOrNull() ?: return null
-        val max = Regex("maxMemoryInMb=(-?\\d+(?:\\.\\d+)?)").find(s)
-            ?.groupValues?.get(1)?.toFloatOrNull() ?: return null
-        if (max <= 0f) return null
-        return (allocated / max) * 100f
     }
 }

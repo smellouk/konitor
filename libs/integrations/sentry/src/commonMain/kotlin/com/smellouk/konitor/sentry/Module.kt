@@ -7,9 +7,9 @@ import com.smellouk.konitor.api.KonitorDslMarker
  *
  * Usage:
  * ```
- * Konitor
- *   .install(CpuModule)
- *   .addIntegration(
+ * Konitor.apply {
+ *   install(CpuModule)
+ *   addIntegration(
  *     SentryModule(dsn = "https://...") {
  *       forwardIssues = true
  *       forwardCpuAbove = 80f
@@ -17,6 +17,7 @@ import com.smellouk.konitor.api.KonitorDslMarker
  *       forwardFps = false
  *     }
  *   )
+ * }
  * ```
  *
  * Per Phase 16 D-04 + CONTEXT.md decisions D-05.

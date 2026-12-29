@@ -7,13 +7,14 @@ import com.smellouk.konitor.api.KonitorDslMarker
  *
  * Usage:
  * ```
- * Konitor
- *   .install(IssuesModule)
- *   .addIntegration(
+ * Konitor.apply {
+ *   install(IssuesModule)
+ *   addIntegration(
  *     FirebaseModule {
  *       forwardIssues = true
  *     }
  *   )
+ * }
  * ```
  *
  * Per Phase 18 D-04 + D-05 + D-07.

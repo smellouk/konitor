@@ -89,12 +89,14 @@ Konitor.apply {
 
 | Option | Default | What it does |
 |--------|---------|--------------|
-| `otlpEndpointUrl` | required | Full URL, starting with `http://` or `https://`. With any other value nothing is sent. |
+| `otlpEndpointUrl` | required | Full metrics URL, starting with `http://` or `https://`. With any other value nothing is sent. |
 | `otlpAuthToken` | `null` | The complete `Authorization` header value, including a prefix such as `Bearer` |
-| `forwardCpu` | `false` | Exports the gauge `konitor.cpu.usage`, a ratio from 0 to 1 |
+| `forwardCpu` | `false` | Exports the gauge `konitor.cpu.usage`, total CPU usage as a percentage |
 | `forwardMemory` | `false` | Exports the gauge `konitor.memory.usage`, heap usage as a percentage |
 | `forwardFps` | `false` | Exports the gauge `konitor.fps.value` |
 | `forwardEvents` | `true` | Exports custom events that have a duration as spans |
 | `exportIntervalSeconds` | `30` | How often the gauges are sent |
 
-Spans go to the same URL as the gauges. If yours accepts metrics only, set `forwardEvents = false`.
+Spans go to the matching traces URL: `/v1/metrics` at the end of your URL becomes `/v1/traces`. A URL that does not end that way is used for both. If your service accepts metrics only, set `forwardEvents = false`.
+
+Readings that are invalid or unsupported are never sent.

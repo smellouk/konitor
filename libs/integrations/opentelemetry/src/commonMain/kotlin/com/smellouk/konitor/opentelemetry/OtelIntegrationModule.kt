@@ -32,6 +32,8 @@ public class OtelIntegrationModule internal constructor(
     private val urlIsValid: Boolean =
         config.otlpEndpointUrl.startsWith("http://") || config.otlpEndpointUrl.startsWith("https://")
 
+    private val tracesEndpointUrl: String = tracesEndpoint(config.otlpEndpointUrl)
+
     override fun onEvent(event: KonitorEvent) {
         try {
             // T-16-04 — Info.INVALID sentinel must NEVER reach OTLP.
@@ -42,15 +44,15 @@ public class OtelIntegrationModule internal constructor(
             when (event.moduleName) {
                 "cpu" -> {
                     if (!config.forwardCpu) return
-                    recordGaugeForMetric(event, "konitor.cpu.usage")
+                    recordGaugeForMetric("konitor.cpu.usage", cpuPercent(event.info))
                 }
                 "memory" -> {
                     if (!config.forwardMemory) return
-                    recordGaugeForMetric(event, "konitor.memory.usage")
+                    recordGaugeForMetric("konitor.memory.usage", memoryPercent(event.info))
                 }
                 "fps" -> {
                     if (!config.forwardFps) return
-                    recordGaugeForMetric(event, "konitor.fps.value")
+                    recordGaugeForMetric("konitor.fps.value", fpsValue(event.info))
                 }
                 "event" -> {
                     if (!config.forwardEvents) return
@@ -64,7 +66,7 @@ public class OtelIntegrationModule internal constructor(
                         name = info.name,
                         startEpochNs = event.timestampMs * NS_PER_MS,
                         durationNs = durationMs * NS_PER_MS,
-                        endpoint = config.otlpEndpointUrl,
+                        endpoint = tracesEndpointUrl,
                         authToken = config.otlpAuthToken
                     )
                 }
@@ -83,22 +85,14 @@ public class OtelIntegrationModule internal constructor(
         }
         try {
             // D-32: shut down the span provider alongside the gauge provider.
-            shutdownSpanProvider(config.otlpEndpointUrl, config.otlpAuthToken)
+            shutdownSpanProvider(tracesEndpointUrl, config.otlpAuthToken)
         } catch (_: Throwable) {
             // Never propagate teardown errors to Konitor core (T-16-02).
         }
     }
 
-    /**
-     * Extracts the numeric value for gauge-type metrics (cpu, memory, fps) and
-     * records it via [recordGauge]. Extracted into a helper so the "event" branch
-     * can have a multi-statement body without duplicating the gauge logic.
-     */
-    private fun recordGaugeForMetric(event: KonitorEvent, gaugeName: String) {
-        val value: Float = when (event.moduleName) {
-            "memory" -> extractMemoryAllocRatioPercent(event.info) ?: return
-            else     -> extractNumberFromToString(event.info) ?: return
-        }
+    private fun recordGaugeForMetric(gaugeName: String, value: Float?) {
+        if (value == null) return
         recordGauge(
             gaugeName = gaugeName,
             value = value.toDouble(),
@@ -106,34 +100,6 @@ public class OtelIntegrationModule internal constructor(
             authToken = config.otlpAuthToken,
             intervalSeconds = config.exportIntervalSeconds
         )
-    }
-
-    /**
-     * Pulls the first floating-point number from `info.toString()`. Used for CPU and FPS:
-     * `CpuInfo(totalUseRatio=0.85)` returns 0.85; `FpsInfo(fps=60)` returns 60.
-     * Returns null if no number is found.
-     */
-    private fun extractNumberFromToString(info: Info): Float? {
-        val s = info.toString()
-        val regex = Regex("-?\\d+(\\.\\d+)?")
-        val match = regex.find(s) ?: return null
-        return match.value.toFloatOrNull()
-    }
-
-    /**
-     * Extracts memory allocation as a percentage from `info.toString()` by anchoring on
-     * named fields `allocatedInMb` and `maxMemoryInMb` in `MemoryInfo.toString()`.
-     * Returns `(allocatedInMb / maxMemoryInMb) * 100f`, or null if extraction fails.
-     * The gauge `konitor.memory.usage` is exported with unit `%`, so this value is correct.
-     */
-    private fun extractMemoryAllocRatioPercent(info: Info): Float? {
-        val s = info.toString()
-        val allocated = Regex("allocatedInMb=(-?\\d+(?:\\.\\d+)?)").find(s)
-            ?.groupValues?.get(1)?.toFloatOrNull() ?: return null
-        val max = Regex("maxMemoryInMb=(-?\\d+(?:\\.\\d+)?)").find(s)
-            ?.groupValues?.get(1)?.toFloatOrNull() ?: return null
-        if (max <= 0f) return null
-        return (allocated / max) * 100f
     }
 
     private companion object {

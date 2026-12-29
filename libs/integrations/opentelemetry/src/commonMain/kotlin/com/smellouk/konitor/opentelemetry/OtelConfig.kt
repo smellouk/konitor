@@ -9,10 +9,11 @@ import com.smellouk.konitor.api.KonitorDslMarker
  *                           "https://otlp-gateway-prod-us-central-0.grafana.net/otlp/v1/metrics").
  *                           MUST start with `http://` or `https://` — otherwise the integration
  *                           silently disables forwarding (per V5 input validation).
+ *                           Spans go to the matching `/v1/traces` URL.
  * @property otlpAuthToken Optional Authorization header value. When non-null, the exporter
  *                         sends `Authorization: <value>` on every request. The caller is
  *                         responsible for including the scheme prefix (e.g., "Bearer glc_eyJ...").
- * @property forwardCpu When true, CpuInfo events become OTLP gauge `konitor.cpu.usage`.
+ * @property forwardCpu When true, CpuInfo events become OTLP gauge `konitor.cpu.usage` (0 to 100 %).
  * @property forwardMemory When true, MemoryInfo events become OTLP gauge `konitor.memory.usage`.
  * @property forwardFps When true, FpsInfo events become OTLP gauge `konitor.fps.value`.
  * @property forwardEvents When true, duration `UserEventInfo` events become OTLP spans. Defaults
