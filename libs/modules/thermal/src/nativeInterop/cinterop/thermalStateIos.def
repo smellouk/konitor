@@ -1,5 +1,8 @@
 language = Objective-C
 headers = Foundation/Foundation.h
+# Bind only the functions below. Binding all of Foundation crashes the commonizer on
+# NSPredicateValidatingProtocol, and Kotlin/Native already ships those bindings.
+headerFilter = konitor/none.h
 
 ---
 
