@@ -3,6 +3,7 @@ package com.smellouk.konitor.cpu.repository.source
 import android.os.Process
 import android.util.Log
 import com.smellouk.konitor.api.Logger
+import com.smellouk.konitor.cpu.BuildConfig
 import com.smellouk.konitor.cpu.repository.CpuInfoDto
 import java.io.BufferedReader
 import java.io.FileInputStream
@@ -12,33 +13,38 @@ import java.io.FileInputStream
  * https://man7.org/linux/man-pages/man5/proc.5.html
  */
 internal class ProcCpuInfoSource(private val logger: Logger) : CpuInfoSource {
-    private lateinit var cachedDto: CpuInfoDto
+    private var cachedDto: CpuInfoDto? = null
 
     override fun getCpuInfoDto(): CpuInfoDto {
         val pid = Process.myPid()
-        val statLine = try { ProcFileReader.getCpuProcStatTime().also { Log.d("Konitor/CPU/Proc", "/proc/stat line: $it") } }
-            catch (e: Exception) { Log.e("Konitor/CPU/Proc", "/proc/stat read failed: ${e.javaClass.simpleName}: ${e.message}"); return CpuInfoDto.INVALID }
-        val pidStatLine = try { ProcFileReader.getCpuProcPidStatTime(pid).also { Log.d("Konitor/CPU/Proc", "/proc/$pid/stat line: $it") } }
-            catch (e: Exception) { Log.e("Konitor/CPU/Proc", "/proc/$pid/stat read failed: ${e.javaClass.simpleName}: ${e.message}"); return CpuInfoDto.INVALID }
-        val currentCpuInfoDto = parse(statLine, pidStatLine)
+        val statLine = readOrNull("/proc/stat") { ProcFileReader.getCpuProcStatTime() }
+            ?: return CpuInfoDto.INVALID
+        val pidStatLine = readOrNull("/proc/$pid/stat") { ProcFileReader.getCpuProcPidStatTime(pid) }
+            ?: return CpuInfoDto.INVALID
 
-        Log.d("Konitor/CPU/Proc", "parsed current=$currentCpuInfoDto cached=${if (this::cachedDto.isInitialized) cachedDto else null}")
-        return if (!this::cachedDto.isInitialized) {
-            cachedDto = currentCpuInfoDto
-            CpuInfoDto.INVALID
-        } else {
-            CpuInfoDto(
-                totalTime = currentCpuInfoDto.totalTime - cachedDto.totalTime,
-                idleTime = currentCpuInfoDto.idleTime - cachedDto.idleTime,
-                appTime = currentCpuInfoDto.appTime - cachedDto.appTime,
-                userTime = currentCpuInfoDto.userTime - cachedDto.userTime,
-                systemTime = currentCpuInfoDto.systemTime - cachedDto.systemTime,
-                ioWaitTime = currentCpuInfoDto.ioWaitTime - cachedDto.ioWaitTime
-            ).also {
-                Log.d("Konitor/CPU/Proc", "delta dto=$it")
-                cachedDto = currentCpuInfoDto
-            }
-        }
+        val current = parse(statLine, pidStatLine)
+        // An unparsable sample must not become the baseline of the next delta.
+        if (current == CpuInfoDto.INVALID) return CpuInfoDto.INVALID
+
+        val previous = cachedDto
+        cachedDto = current
+        return if (previous == null) CpuInfoDto.INVALID else delta(previous, current)
+    }
+
+    private fun delta(previous: CpuInfoDto, current: CpuInfoDto): CpuInfoDto = CpuInfoDto(
+        totalTime = current.totalTime - previous.totalTime,
+        idleTime = current.idleTime - previous.idleTime,
+        appTime = current.appTime - previous.appTime,
+        userTime = current.userTime - previous.userTime,
+        systemTime = current.systemTime - previous.systemTime,
+        ioWaitTime = current.ioWaitTime - previous.ioWaitTime
+    ).also { if (BuildConfig.DEBUG) Log.d(TAG, "delta dto=$it") }
+
+    private fun readOrNull(path: String, read: () -> String?): String? = try {
+        read().also { if (BuildConfig.DEBUG) Log.d(TAG, "$path line: $it") }
+    } catch (e: Exception) {
+        logger.log("$path read failed: ${e.javaClass.simpleName}: ${e.message}")
+        null
     }
 
     // Visible only for testing
@@ -107,6 +113,7 @@ internal object ProcFileReader {
         .use(BufferedReader::readLine)
 }
 
+private const val TAG = "Konitor/CPU/Proc"
 private const val EXPECTED_CPU_INFO_SIZE = 9
 private const val CPU_USER_INDEX = 1
 private const val CPU_NICE_INDEX = 2

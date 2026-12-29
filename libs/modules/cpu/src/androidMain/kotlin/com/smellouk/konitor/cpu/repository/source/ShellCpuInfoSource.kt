@@ -3,6 +3,7 @@ package com.smellouk.konitor.cpu.repository.source
 import android.os.SystemClock
 import android.util.Log
 import com.smellouk.konitor.api.Logger
+import com.smellouk.konitor.cpu.BuildConfig
 import com.smellouk.konitor.cpu.repository.CpuInfoDto
 import android.os.Process as ProcessPidProvider
 
@@ -30,15 +31,15 @@ internal class ShellCpuInfoSource(
 
         val pidStatLine = try {
             ProcFileReader.getCpuProcPidStatTime(pid)
-                .also { Log.d(TAG, "/proc/$pid/stat: $it") }
+                .also { if (BuildConfig.DEBUG) Log.d(TAG, "/proc/$pid/stat: $it") }
         } catch (e: Exception) {
-            Log.e(TAG, "/proc/$pid/stat read failed: ${e.javaClass.simpleName}: ${e.message}")
+            logger.log("/proc/$pid/stat read failed: ${e.javaClass.simpleName}: ${e.message}")
             return CpuInfoDto.INVALID
         }
 
         val parts = pidStatLine.trim().split(" ")
         if (parts.size < EXPECTED_PID_STAT_SIZE) {
-            Log.w(TAG, "/proc/$pid/stat: unexpected field count ${parts.size}")
+            logger.log("/proc/$pid/stat: unexpected field count ${parts.size}")
             return CpuInfoDto.INVALID
         }
 
@@ -55,7 +56,9 @@ internal class ShellCpuInfoSource(
             cachedUserTicks = userTicks
             cachedSysTicks = sysTicks
             cachedTimeMs = currentTimeMs
-            Log.d(TAG, "first sample: userTicks=$userTicks sysTicks=$sysTicks (caching, returning INVALID)")
+            if (BuildConfig.DEBUG) {
+                Log.d(TAG, "first sample: userTicks=$userTicks sysTicks=$sysTicks (caching)")
+            }
             CpuInfoDto.INVALID
         } else {
             val userDelta = (userTicks - cachedUserTicks).coerceAtLeast(0L).toDouble()
@@ -66,7 +69,13 @@ internal class ShellCpuInfoSource(
             // 100 jiffies/sec per core is standard Linux clock tick rate
             val totalTicks = (elapsedMs / 10.0) * numCores
 
-            Log.d(TAG, "userDelta=$userDelta sysDelta=$sysDelta appDelta=$appDelta totalTicks=$totalTicks elapsedMs=$elapsedMs numCores=$numCores")
+            if (BuildConfig.DEBUG) {
+                Log.d(
+                    TAG,
+                    "userDelta=$userDelta sysDelta=$sysDelta appDelta=$appDelta " +
+                            "totalTicks=$totalTicks elapsedMs=$elapsedMs numCores=$numCores"
+                )
+            }
 
             cachedUserTicks = userTicks
             cachedSysTicks = sysTicks
