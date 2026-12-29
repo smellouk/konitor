@@ -1,26 +1,30 @@
-import java.util.concurrent.TimeUnit
+import javax.inject.Inject
 import org.gradle.api.Plugin
 import org.gradle.api.Project
-import org.gradle.api.Task
-import org.gradle.api.execution.TaskExecutionListener
-import org.gradle.api.tasks.TaskState
+import org.gradle.api.logging.Logging
+import org.gradle.api.services.BuildService
+import org.gradle.api.services.BuildServiceParameters
+import org.gradle.build.event.BuildEventsListenerRegistry
+import org.gradle.tooling.events.FinishEvent
+import org.gradle.tooling.events.OperationCompletionListener
+import org.gradle.tooling.events.task.TaskFinishEvent
 
-internal class KonitorExecutionTimePlugin : Plugin<Project> {
+/** Logs how long each task took, on CI only. Works with the configuration cache. */
+internal abstract class KonitorExecutionTimePlugin @Inject constructor(
+    private val events: BuildEventsListenerRegistry
+) : Plugin<Project> {
     override fun apply(project: Project) {
         if (!Env.CI) return
-        project.gradle.taskGraph.addTaskExecutionListener(TimingsListener())
+        val timings = project.gradle.sharedServices.registerIfAbsent("konitorTaskTimings", TaskTimings::class.java) {}
+        events.onTaskCompletion(timings)
     }
 }
 
-private class TimingsListener : TaskExecutionListener {
-    private var startTime = 0L
+internal abstract class TaskTimings : BuildService<BuildServiceParameters.None>, OperationCompletionListener {
+    private val logger = Logging.getLogger(TaskTimings::class.java)
 
-    override fun beforeExecute(task: Task) {
-        startTime = System.nanoTime()
-    }
-
-    override fun afterExecute(task: Task, state: TaskState) {
-        val ms = TimeUnit.MILLISECONDS.convert(System.nanoTime() - startTime, TimeUnit.NANOSECONDS)
-        task.project.logger.warn("${task.path} took $ms ms")
+    override fun onFinish(event: FinishEvent) {
+        if (event !is TaskFinishEvent) return
+        logger.lifecycle("${event.descriptor.taskPath} took ${event.result.endTime - event.result.startTime} ms")
     }
 }
