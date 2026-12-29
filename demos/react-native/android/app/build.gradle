@@ -77,7 +77,7 @@ android {
     buildToolsVersion rootProject.ext.buildToolsVersion
     compileSdk rootProject.ext.compileSdkVersion
 
-    namespace "com.smellouk.konitor.rn"
+    namespace "com.smellouk.konitor.rn.demo"
     defaultConfig {
         applicationId "com.smellouk.konitor.rn"
         minSdkVersion rootProject.ext.minSdkVersion

@@ -1,4 +1,4 @@
-package com.smellouk.konitor.rn
+package com.smellouk.konitor.rn.demo
 
 import com.facebook.react.ReactActivity
 import com.facebook.react.ReactActivityDelegate

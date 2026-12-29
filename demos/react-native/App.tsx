@@ -13,10 +13,6 @@ import {
   View,
 } from 'react-native';
 import {SafeAreaProvider, SafeAreaView} from 'react-native-safe-area-context';
-// D-12: top-level showOverlay/hideOverlay imports — kept as permanent demo
-// references so the import surface is exercised at TypeScript compile time
-// (no transient "add and revert" required for verification per revision
-// iteration 1 WARNING fix).
 import {Konitor, showOverlay, hideOverlay} from 'react-native-konitor';
 import type {
   CpuInfo,
@@ -32,24 +28,6 @@ import type {
   JsGcInfo,
   UserEventInfo,
 } from 'react-native-konitor';
-
-// ─── D-12 verification: __DEV__-only overlay sample ─────────────────────
-// This block is INTENTIONALLY commented out — it documents the canonical
-// usage for D-12 (overlay availability at top-level imports) and provides
-// a permanent grep-match for `showOverlay` / `hideOverlay` in the demo so
-// tooling and reviewers can confirm the symbols are wired without running
-// the app. To exercise the overlay, uncomment temporarily:
-//
-//   if (__DEV__) {
-//     // Show the native Konitor overlay in development builds only.
-//     // showOverlay();
-//     // ... and later when leaving the screen:
-//     // hideOverlay();
-//   }
-//
-// The runtime-active path (per Phase 12 scope) is: consumer apps call
-// these from their own __DEV__ guards. The demo exercises the imports
-// statically; runtime overlay verification happens in Task 4 Step 7.
 
 // ── Catppuccin Mocha ───────────────────────────────────────────────────────────
 const C = {
@@ -102,7 +80,7 @@ function AnimatedBar({ratio, color}: {ratio: number; color: string}) {
       duration: 500,
       useNativeDriver: false,
     }).start();
-  }, [ratio]);
+  }, [anim, ratio]);
   const width = anim.interpolate({inputRange: [0, 1], outputRange: ['0%', '100%']});
   return (
     <View style={s.barTrack}>
@@ -173,7 +151,7 @@ function FpsAnimation() {
         useNativeDriver: true,
       }),
     ).start();
-  }, []);
+  }, [rot]);
 
   const outerSpin = rot.interpolate({inputRange: [0, 1], outputRange: ['0deg', '360deg']});
   const innerSpin = rot.interpolate({inputRange: [0, 1], outputRange: ['0deg', '-540deg']});
@@ -599,7 +577,7 @@ function JankTab({jank, running}: {jank: JankData | null; running: boolean}) {
             <View style={s.metricWrap}>
               <View style={s.metricRow}>
                 <Text style={s.metricLabel}>Janky ratio</Text>
-                <Text style={[s.metricValue, {color: C.mauve}]}>{(jank.jankyFrameRatio * 100).toFixed(1)}%</Text>
+                <Text style={[s.metricValue, {color: C.mauve}]}>{(jank.jankyRatio * 100).toFixed(1)}%</Text>
               </View>
             </View>
             <View style={s.metricWrap}>
@@ -1085,6 +1063,7 @@ export default function App() {
     ];
     return () => {
       subs.forEach(sub => sub.remove());
+      if (__DEV__) hideOverlay();
       Konitor.stop();
     };
   }, []);
