@@ -5,7 +5,6 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
 import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -16,7 +15,8 @@ internal class SettingsRepository(
     private val store: PreferencesStore,
     private val dispatcher: CoroutineDispatcher = Dispatchers.IO
 ) {
-    private val scope = CoroutineScope(dispatcher + SupervisorJob())
+    private val job = SupervisorJob()
+    private val scope = CoroutineScope(dispatcher + job)
     private val _settings = MutableStateFlow(loadSettingsSync())
     val settings: StateFlow<KonitorUiSettings> = _settings.asStateFlow()
 
@@ -118,14 +118,13 @@ internal class SettingsRepository(
     }
 
     /**
-     * Cancels the coroutine scope used for async saves.
+     * Shuts down the coroutine scope used for async saves.
      *
-     * **Note:** Any in-flight [updateSettings] save that has not yet completed will be
-     * silently abandoned. The in-memory [settings] StateFlow reflects the last written
-     * value, but the persisted store may not. Callers should only invoke [clear] when
-     * persistence is no longer required (e.g. on UI teardown).
+     * Saves already requested through [updateSettings] still complete, so a change made just
+     * before UI teardown is not lost. Once they have finished, later saves are ignored.
+     * Does not block.
      */
     fun clear() {
-        scope.cancel()
+        job.complete()
     }
 }

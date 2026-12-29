@@ -15,13 +15,10 @@ import androidx.core.app.NotificationManagerCompat
 import androidx.core.app.PendingIntentCompat
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.sample
 import kotlinx.coroutines.launch
 import kotlin.coroutines.CoroutineContext
 
@@ -29,10 +26,10 @@ import kotlin.coroutines.CoroutineContext
  * Android persistent notification manager for KonitorUI (Phase 27).
  *
  * Renders a colorized dark card (#1E1E2E) via RemoteViews + DecoratedCustomViewStyle.
- * When [attachForeground] is provided (service mode), setColorized(true) is honored by
- * Android even on API 31+ — the system chrome (header row) also becomes dark, giving a
- * seamless fully-dark notification. Without it (test mode), colorization falls back to
- * what the OS permits for standard notifications.
+ * While [KonitorMonitorService] holds foreground status for the same notification id,
+ * setColorized(true) is honored by Android even on API 31+ — the system chrome (header
+ * row) also becomes dark, giving a seamless fully-dark notification. Without it,
+ * colorization falls back to what the OS permits for standard notifications.
  *
  * Lifecycle:
  *   - [start] creates the channel (idempotent) and begins observing state + settings.
@@ -40,14 +37,11 @@ import kotlin.coroutines.CoroutineContext
  *   - [clear] cancels everything including the scope.
  *
  * Safety (D-06): every NotificationManagerCompat call is wrapped in try/catch.
- * Throttle: combine(state, settings).sample(2_000L) — emits latest value every 2 s.
+ * Throttle and de-duplication: see [notificationContentFlow].
  * Test seam: [dispatcher] is overridable for unit tests.
  */
-@OptIn(FlowPreview::class)
 internal class KonitorNotificationManager(
     private val context: Context,
-    private val attachForeground: ((Notification) -> Unit)? = null,
-    private val detachForeground: (() -> Unit)? = null,
     dispatcher: CoroutineContext = Dispatchers.Main
 ) {
 
@@ -76,22 +70,11 @@ internal class KonitorNotificationManager(
     ) {
         ensureChannel()
 
-        val firstSettings = settings.value
-        if (firstSettings.notificationEnabled) {
-            postNotification(NotificationContentBuilder.build(state.value, firstSettings))
-        }
-
         updateJob?.cancel()
         updateJob = scope.launch {
-            combine(state, settings) { s, cfg -> s to cfg }
-                .sample(SAMPLE_MS)
-                .collect { (s, cfg) ->
-                    if (cfg.notificationEnabled) {
-                        postNotification(NotificationContentBuilder.build(s, cfg))
-                    } else {
-                        cancelOsNotification()
-                    }
-                }
+            notificationContentFlow(state, settings).collect { content ->
+                if (content != null) postNotification(content) else cancelOsNotification()
+            }
         }
     }
 
@@ -127,14 +110,13 @@ internal class KonitorNotificationManager(
             .setAutoCancel(false)
             .setOnlyAlertOnce(true)
             .setContentIntent(pendingIntent)
+            .setForegroundServiceBehavior(NotificationCompat.FOREGROUND_SERVICE_IMMEDIATE)
             .build()
     }
 
     private fun postNotification(content: NotificationContent) {
-        val notification = buildNotification(content)
-        attachForeground?.invoke(notification)
         try {
-            notificationManager.notify(NOTIFICATION_ID, notification)
+            notificationManager.notify(NOTIFICATION_ID, buildNotification(content))
         } catch (_: Exception) {
             // D-18: SecurityException when POST_NOTIFICATIONS not granted on API 33+. Absorb.
         }
@@ -219,20 +201,16 @@ internal class KonitorNotificationManager(
     }
 
     private fun cancelOsNotification() {
-        detachForeground?.invoke()
-        if (detachForeground == null) {
-            try {
-                notificationManager.cancel(NOTIFICATION_ID)
-            } catch (_: Exception) {
-                // D-06
-            }
+        try {
+            notificationManager.cancel(NOTIFICATION_ID)
+        } catch (_: Exception) {
+            // D-06
         }
     }
 
     companion object {
         const val CHANNEL_ID = "konitor_metrics"
         const val NOTIFICATION_ID = 0x4B4F4E54 // "KONT" in ASCII
-        const val SAMPLE_MS = 2_000L
         const val FILLED = "■" // U+25A0 BLACK SQUARE
         const val EMPTY = "□" // U+25A1 WHITE SQUARE
         const val BAR_COUNT = 5

@@ -178,12 +178,12 @@ class NotificationContentBuilderTest {
     }
 
     @Test
-    fun `events returns count and last event with duration`() {
+    fun `events returns count and newest event with duration`() {
         val cfg = baseSettings.copy(notificationTab = NotificationTab.EVENTS)
         val state = baseState.copy(events = listOf(
-            EventEntry("first", null, 0L),
-            EventEntry("second", null, 0L),
-            EventEntry("my_api_call", 42L, 0L)
+            EventEntry("my_api_call", 42L, 2L),
+            EventEntry("second", null, 1L),
+            EventEntry("first", null, 0L)
         ))
         val lines = NotificationContentBuilder.build(state, cfg).lines
         assertEquals(2, lines.size)
@@ -210,11 +210,11 @@ class NotificationContentBuilderTest {
     }
 
     @Test
-    fun `issues returns count and last message`() {
+    fun `issues returns count and newest message`() {
         val cfg = baseSettings.copy(notificationTab = NotificationTab.ISSUES)
         val state = baseState.copy(issues = listOf(
-            Issue("1", IssueType.SLOW_SPAN, Severity.WARNING, "first", 0L),
-            Issue("2", IssueType.SLOW_SPAN, Severity.WARNING, "Slow Span detected", 0L)
+            Issue("2", IssueType.SLOW_SPAN, Severity.WARNING, "Slow Span detected", 1L),
+            Issue("1", IssueType.SLOW_SPAN, Severity.WARNING, "first", 0L)
         ))
         val lines = NotificationContentBuilder.build(state, cfg).lines
         assertEquals("2 issues", (lines[0] as NotificationLine.Text).text)

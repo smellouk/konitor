@@ -1,6 +1,5 @@
 package com.smellouk.konitor.ui
 
-import android.app.Notification
 import android.app.Service
 import android.content.Context
 import android.content.Intent
@@ -9,66 +8,86 @@ import android.os.IBinder
 import androidx.core.app.ServiceCompat
 
 /**
- * Foreground service that gives KonitorNotificationManager foreground status so that
- * setColorized(true) colors the entire notification background (including the system
- * header) on all API levels, including Android 12+ where colorization is restricted
- * to foreground-service and media notifications.
+ * Foreground service whose only job is to give the Konitor notification foreground status,
+ * so that setColorized(true) colors the entire notification background (including the
+ * system header) on Android 12+, where colorization is restricted to foreground-service
+ * and media notifications.
  *
- * Lifecycle: started by AndroidOverlayManager.show() via KonitorMonitorService.start(),
- * stopped by hide() via KonitorMonitorService.stop(). The service owns the
- * KonitorNotificationManager — creation and teardown both happen here.
+ * The notification itself is posted and updated by [KonitorNotificationManager], which does
+ * not depend on this service. Whenever foreground status is refused, or is taken away by
+ * the dataSync time limit, the notification simply stays a plain ongoing one.
  *
- * Bridge: KonitorServiceBridge holds the StateFlow references so they can be passed
- * into the manager without going through Intents.
+ * The service is started with startService() and NOT startForegroundService(): the latter
+ * obliges the app to reach startForeground() and crashes the host when it is refused or
+ * when the service is stopped first. With startService() every refusal is a catchable
+ * exception.
+ *
+ * Lifecycle is driven by [KonitorNotificationController].
  */
 internal class KonitorMonitorService : Service() {
-
-    private var notificationManager: KonitorNotificationManager? = null
 
     override fun onBind(intent: Intent?): IBinder? = null
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-        if (notificationManager != null) return START_NOT_STICKY
-
-        val state = KonitorServiceBridge.state ?: run { stopSelf(); return START_NOT_STICKY }
-        val settings = KonitorServiceBridge.settings ?: run { stopSelf(); return START_NOT_STICKY }
-
-        val mgr = KonitorNotificationManager(
-            context = this,
-            attachForeground = { notification -> startServiceForeground(notification) },
-            detachForeground = { ServiceCompat.stopForeground(this, ServiceCompat.STOP_FOREGROUND_REMOVE) }
-        )
-        mgr.ensureChannel()
-        mgr.start(state, settings)
-        notificationManager = mgr
+        val state = KonitorServiceBridge.state?.value
+        val settings = KonitorServiceBridge.settings?.value
+        if (state == null || settings == null || !settings.notificationEnabled) {
+            // Detached or disabled between startService() and here.
+            stopSelf(startId)
+        } else {
+            enterForeground(NotificationContentBuilder.build(state, settings))
+        }
         return START_NOT_STICKY
     }
 
-    override fun onDestroy() {
-        notificationManager?.clear()
-        notificationManager = null
-        super.onDestroy()
+    // API 35+: dataSync services are limited to about 6 hours per day. Not stopping here
+    // makes the system crash the app. Lower API levels never call this.
+    override fun onTimeout(startId: Int, fgsType: Int) {
+        stopKeepingNotification()
     }
 
-    private fun startServiceForeground(notification: Notification) {
-        ServiceCompat.startForeground(
-            this,
-            KonitorNotificationManager.NOTIFICATION_ID,
-            notification,
-            ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC
-        )
+    private fun enterForeground(content: NotificationContent) {
+        try {
+            val manager = KonitorNotificationManager(this)
+            manager.ensureChannel()
+            ServiceCompat.startForeground(
+                this,
+                KonitorNotificationManager.NOTIFICATION_ID,
+                manager.buildNotification(content),
+                ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC
+            )
+        } catch (_: Exception) {
+            // D-06: background start not allowed (API 31+), missing permission or type
+            // (API 34+), or time limit exhausted (API 35+). Stay a plain notification.
+            stopKeepingNotification()
+        }
+    }
+
+    private fun stopKeepingNotification() {
+        try {
+            ServiceCompat.stopForeground(this, ServiceCompat.STOP_FOREGROUND_DETACH)
+        } catch (_: Exception) {
+            // D-06: nothing to detach
+        }
+        stopSelf()
     }
 
     companion object {
         fun start(context: Context) {
-            androidx.core.content.ContextCompat.startForegroundService(
-                context,
-                Intent(context, KonitorMonitorService::class.java)
-            )
+            try {
+                context.startService(Intent(context, KonitorMonitorService::class.java))
+            } catch (_: Exception) {
+                // D-06: IllegalStateException when the app is in the background (API 26+).
+                // Retried from KonitorNotificationController.onHostResumed().
+            }
         }
 
         fun stop(context: Context) {
-            context.stopService(Intent(context, KonitorMonitorService::class.java))
+            try {
+                context.stopService(Intent(context, KonitorMonitorService::class.java))
+            } catch (_: Exception) {
+                // D-06
+            }
         }
     }
 }

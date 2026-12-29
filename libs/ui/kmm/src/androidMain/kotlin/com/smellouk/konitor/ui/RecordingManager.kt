@@ -30,15 +30,29 @@ internal class RecordingManager(
         synchronized(bufferLock) {
             if (recordingBuffer.size >= maxSamples) recordingBuffer.removeFirst()
             recordingBuffer.addLast(RecordedSample(nowNs(), trackId, value))
-            _recordingSampleCount.value = recordingBuffer.size
         }
+        publishSampleCount()
     }
+
+    /**
+     * Publishes the buffer size without holding [bufferLock] during the emission. Threads
+     * may publish out of order, so each one re-checks after writing: whoever writes last
+     * always leaves the current size behind.
+     */
+    private fun publishSampleCount() {
+        do {
+            val size = bufferSize()
+            _recordingSampleCount.value = size
+        } while (bufferSize() != size)
+    }
+
+    private fun bufferSize(): Int = synchronized(bufferLock) { recordingBuffer.size }
 
     fun startRecording() {
         synchronized(bufferLock) {
             recordingBuffer.clear()
-            _recordingSampleCount.value = 0
         }
+        publishSampleCount()
         _isRecording.value = true
     }
 
@@ -78,8 +92,8 @@ internal class RecordingManager(
     fun clearRecording() {
         synchronized(bufferLock) {
             recordingBuffer.clear()
-            _recordingSampleCount.value = 0
         }
+        publishSampleCount()
         _isRecording.value = false
     }
 }

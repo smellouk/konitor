@@ -206,23 +206,30 @@ private fun EventOverview(events: List<EventEntry>, nowMs: Long) {
             }
         }
 
-        // Time-axis labels — outside the clipped box so they're never cropped
-        Row(modifier = Modifier.fillMaxWidth()) {
-            listOf("-30s", "-20s", "-10s", "now").forEachIndexed { i, label ->
-                val align = when (i) {
-                    0    -> TextAlign.Start
-                    3    -> TextAlign.End
-                    else -> TextAlign.Center
-                }
-                Text(
-                    text = label,
-                    modifier = Modifier.weight(1f),
-                    color = KonitorTheme.SUBTEXT,
-                    fontSize = 9.sp,
-                    fontFamily = FontFamily.Monospace,
-                    textAlign = align
-                )
+        // Outside the clipped box so the labels are never cropped
+        TimeAxisLabels()
+    }
+}
+
+private val TIME_AXIS_LABELS = listOf("-30s", "-20s", "-10s", "now")
+
+@Composable
+private fun TimeAxisLabels() {
+    Row(modifier = Modifier.fillMaxWidth()) {
+        TIME_AXIS_LABELS.forEachIndexed { i, label ->
+            val align = when (i) {
+                0 -> TextAlign.Start
+                TIME_AXIS_LABELS.lastIndex -> TextAlign.End
+                else -> TextAlign.Center
             }
+            Text(
+                text = label,
+                modifier = Modifier.weight(1f),
+                color = KonitorTheme.SUBTEXT,
+                fontSize = 9.sp,
+                fontFamily = FontFamily.Monospace,
+                textAlign = align
+            )
         }
     }
 }

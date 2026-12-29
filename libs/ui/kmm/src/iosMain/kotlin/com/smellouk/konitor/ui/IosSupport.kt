@@ -26,6 +26,7 @@ actual fun startShakeDetection() {
     } catch (_: Throwable) {
         return
     }
+    shakeJob?.cancel()
     shakeJob = CoroutineScope(Dispatchers.Default + SupervisorJob() + shakeExceptionHandler).launch {
         while (isActive) {
             val data = try { motionManager.accelerometerData } catch (_: Throwable) { null }

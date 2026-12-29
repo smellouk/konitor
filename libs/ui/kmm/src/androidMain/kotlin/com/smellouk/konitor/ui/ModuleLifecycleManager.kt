@@ -141,7 +141,7 @@ internal class ModuleLifecycleManager(
             saveIssues()
         }
         state.update { s ->
-            s.copy(issues = issuesList.toList(), unreadIssueCount = s.unreadIssueCount + 1)
+            s.copy(issues = snapshotIssues(), unreadIssueCount = s.unreadIssueCount + 1)
         }
     }
 
@@ -238,8 +238,12 @@ internal class ModuleLifecycleManager(
             issuesList.clear()
             saveIssues()
         }
-        state.update { it.copy(issues = emptyList(), unreadIssueCount = 0) }
+        // Re-read rather than publish emptyList(): an issue recorded since the lock was
+        // released must not vanish from the UI while still being persisted.
+        state.update { it.copy(issues = snapshotIssues(), unreadIssueCount = 0) }
     }
+
+    private fun snapshotIssues() = synchronized(issuesList) { issuesList.toList() }
 
     fun snapshotIssueRecords(): List<IssueRecord> = synchronized(issuesList) { issueRecords.toList() }
 
@@ -509,8 +513,8 @@ internal class ModuleLifecycleManager(
     // ── Initialisation ────────────────────────────────────────────────────────
 
     fun initialise(s: KonitorUiSettings) {
-        if (issuesList.isNotEmpty()) {
-            state.update { it.copy(issues = issuesList.toList()) }
+        if (snapshotIssues().isNotEmpty()) {
+            state.update { it.copy(issues = snapshotIssues()) }
         }
         if (s.cpuEnabled) installCpu(s)
         if (s.memoryEnabled) installMemory(s)

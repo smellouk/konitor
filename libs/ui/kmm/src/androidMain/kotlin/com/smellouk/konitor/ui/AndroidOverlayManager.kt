@@ -80,9 +80,13 @@ internal class AndroidOverlayManager(
     private val autoCollapseRunnable = Runnable { collapseChip() }
     private var panelOpened = false
     private val overlayViews = mutableSetOf<View>()
+    private var notificationController: KonitorNotificationController? = null
 
     private val lifecycleCallbacks = object : Application.ActivityLifecycleCallbacks {
-        override fun onActivityResumed(activity: Activity) = attachToActivity(activity)
+        override fun onActivityResumed(activity: Activity) {
+            notificationController?.onHostResumed()
+            attachToActivity(activity)
+        }
         override fun onActivityPaused(activity: Activity) = detachFromActivity(activity)
         override fun onActivityCreated(activity: Activity, b: Bundle?) = Unit
         override fun onActivityStarted(activity: Activity) = Unit
@@ -98,32 +102,29 @@ internal class AndroidOverlayManager(
             shakeDetector = ShakeDetector(app) { expandChip() }
             shakeDetector?.start()
         }
-        // D-11/D-23: start foreground service for persistent notification.
-        // Foreground service status lets setColorized(true) color the full notification
-        // background (including system header) on all API levels. TV excluded (D-23).
+        // D-11/D-23: persistent notification, only while enabled in settings. TV excluded.
         if (!isLeanback) {
-            KonitorServiceBridge.state = state
-            KonitorServiceBridge.settings = settings
-            KonitorMonitorService.start(app)
+            notificationController = KonitorNotificationController(app, state, settings)
+                .also { it.start() }
         }
     }
 
     fun hide() {
         mainHandler.removeCallbacks(autoCollapseRunnable)
-        // D-11: stop foreground service — service.onDestroy() clears the notification.
-        KonitorMonitorService.stop(app)
+        // D-11: stops the foreground service and removes the notification.
+        notificationController?.stop()
+        notificationController = null
         shakeDetector?.stop()
         shakeDetector = null
         app.unregisterActivityLifecycleCallbacks(lifecycleCallbacks)
     }
 
     private fun attachToActivity(activity: Activity) {
-        if (activity is KonitorPanelActivity) return
-        val root = activity.window.decorView as? ViewGroup ?: return
-        if (overlayViews.any { it.parent == root }) return
         // Compose requires ViewTreeLifecycleOwner, which only ComponentActivity provides.
         // Non-ComponentActivity hosts (e.g. FlutterActivity) crash on attach — skip them.
-        if (activity !is ComponentActivity) return
+        if (activity is KonitorPanelActivity || activity !is ComponentActivity) return
+        val root = activity.window.decorView as? ViewGroup ?: return
+        if (overlayViews.any { it.parent == root }) return
 
         val leanbackView: LeanbackComposeView? = if (isLeanback) LeanbackComposeView(activity) else null
         val view: View = leanbackView ?: ComposeView(activity)

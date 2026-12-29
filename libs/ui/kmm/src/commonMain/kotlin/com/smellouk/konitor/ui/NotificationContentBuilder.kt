@@ -82,7 +82,7 @@ internal object NotificationContentBuilder {
     private fun buildEventLines(s: KonitorUiState): List<NotificationLine> {
         val count = s.events.size
         if (count == 0) return emptyList()
-        val last = s.events.last()
+        val last = s.events.first() // newest first
         val plural = if (count == 1) "" else "s"
         val dur = last.durationMs?.let { " ($it ms)" } ?: ""
         return listOf(
@@ -94,7 +94,7 @@ internal object NotificationContentBuilder {
     private fun buildIssueLines(s: KonitorUiState): List<NotificationLine> {
         val count = s.issues.size
         if (count == 0) return emptyList()
-        val last = s.issues.last()
+        val last = s.issues.first() // newest first
         val plural = if (count == 1) "" else "s"
         val color = when (last.severity) {
             Severity.CRITICAL, Severity.ERROR -> NotificationLine.COLOR_RED

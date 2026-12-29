@@ -47,6 +47,19 @@ class RecordingManagerTest {
         assertEquals(0, classToTest.recordingSampleCount.value)
     }
 
+    // ── Concurrency (WR-06) ───────────────────────────────────────────────────
+
+    @Test
+    fun `sample count matches buffer after concurrent records`() {
+        classToTest.startRecording()
+        val threads = List(THREADS) {
+            Thread { repeat(RECORDS_PER_THREAD) { i -> classToTest.record(Tracks.CPU, i.toDouble()) } }
+        }
+        threads.forEach { it.start() }
+        threads.forEach { it.join() }
+        assertEquals(THREADS * RECORDS_PER_THREAD, classToTest.recordingSampleCount.value)
+    }
+
     // ── Buffer cap ────────────────────────────────────────────────────────────
 
     @Test
@@ -102,3 +115,5 @@ class RecordingManagerTest {
     }
 }
 
+private const val THREADS = 6
+private const val RECORDS_PER_THREAD = 500

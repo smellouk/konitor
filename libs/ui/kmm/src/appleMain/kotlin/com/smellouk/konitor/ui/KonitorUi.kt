@@ -67,7 +67,7 @@ actual object KonitorUi {
     private val scope = CoroutineScope(Dispatchers.Main + SupervisorJob())
     private var autoCollapseJob: Job? = null
 
-    // Phase 27 (D-11/D-21): persistent notification manager for iOS + macOS.
+    // Phase 27 (D-11/D-21): persistent notification manager (no-op on tvOS).
     private var notificationManager: KonitorNotificationManager? = null
 
     actual fun configure(block: KonitorUiConfig.() -> Unit) {

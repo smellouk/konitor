@@ -108,12 +108,24 @@ class SettingsRepositoryTest {
     // ── Scope cancellation ────────────────────────────────────────────────────
 
     @Test
-    fun `clear cancels scope so subsequent saves do not reach store`() = runTest(testScheduler) {
+    fun `clear completes scope so subsequent saves do not reach store`() = runTest(testScheduler) {
         classToTest.clear()
         classToTest.updateSettings(classToTest.settings.value.copy(showCpu = false))
         advanceUntilIdle()
-        // scope was cancelled before launch executes — store must not be written
+        // scope was completed before the launch — store must not be written
         assertEquals(true, fakeStore.getBoolean("show_cpu", true))
+    }
+
+    @Test
+    fun `clear lets a pending save finish and then rejects new ones`() = runTest(testScheduler) {
+        classToTest.updateSettings(classToTest.settings.value.copy(isDarkTheme = false))
+        classToTest.clear()
+        advanceUntilIdle()
+        assertFalse(fakeStore.getBoolean("is_dark_theme", true))
+
+        classToTest.updateSettings(classToTest.settings.value.copy(showCpu = false))
+        advanceUntilIdle()
+        assertEquals(true, fakeStore.getBoolean("show_cpu", false))
     }
 
     // ── Round-trip persistence (TEST-01) ──────────────────────────────────────
