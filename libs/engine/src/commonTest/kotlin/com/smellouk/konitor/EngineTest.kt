@@ -200,7 +200,7 @@ class EngineTest {
             every { it.isEnabled } returns isConfigEnabled
             every { it.intervalInMs } returns 1000L
         }
-        val perf = performanceMock ?: mock<Performance<Config, IWatcher<Info>, Info>>(MockMode.autofill)
+        val perf = performanceMock ?: createPerformance(true)
         return PerformanceModule(config, perf)
     }
 }

@@ -3,6 +3,7 @@ package com.smellouk.konitor
 import com.smellouk.konitor.api.Cleanable
 import com.smellouk.konitor.api.Config
 import com.smellouk.konitor.api.EMPTY
+import com.smellouk.konitor.api.EventDriven
 import com.smellouk.konitor.api.Info
 import com.smellouk.konitor.api.InfoListener
 import com.smellouk.konitor.api.IntegrationModule
@@ -18,15 +19,19 @@ open class Engine {
 
     // Visible for testing
     @PublishedApi
-    internal val performanceList: MutableList<Performance<*, *, *>> = mutableListOf()
+    internal val performanceList: MutableList<Performance<*, *, *>> = CopyOnWriteList()
 
     // Visible for testing
     @PublishedApi
-    internal val integrationList: MutableList<IntegrationModule> = mutableListOf()
+    internal val integrationList: MutableList<IntegrationModule> = CopyOnWriteList()
 
     // Visible for testing
     @PublishedApi
     internal val mapListeners: MutableMap<KClass<*>, MutableList<InfoListener<*>>> = mutableMapOf()
+
+    // Guards the structure of mapListeners. The slots themselves are CopyOnWriteLists.
+    // Never invoke user code while holding it: NSLock is not reentrant.
+    private val listenersLock: EngineEventLock = EngineEventLock()
 
     // Phase 24 D-08/D-11: thread-safe circular event buffer.
     @PublishedApi
@@ -48,14 +53,7 @@ open class Engine {
     internal var logger: Logger = Logger.EMPTY
 
     init {
-        // FEAT-03: ValidationInfo has no PerformanceModule that installs it,
-        // so the listener-slot must be seeded here — otherwise
-        // addInfoListener<ValidationInfo> would silently log "Can't add listener"
-        // (RESEARCH Pitfall 1).
-        mapListeners[ValidationInfo::class] = mutableListOf()
-        // UserEventInfo likewise has no PerformanceModule; seed it so
-        // addInfoListener<UserEventInfo> works without install().
-        mapListeners[UserEventInfo::class] = mutableListOf()
+        seedListenerSlots()
     }
 
     open fun start() {
@@ -85,21 +83,55 @@ open class Engine {
         }
         integrationList.clear()
 
-        performanceList.filterIsInstance<Cleanable>()
-            .forEach { cleanable ->
-                cleanable.clean()
-            }
+        // Stop before clean: a watcher left running would outlive the engine's reference
+        // to it and could never be stopped again.
+        performanceList.forEach { performance -> tearDown(performance) }
         performanceList.clear()
-        mapListeners.clear()
+        listenersLock.withLock { mapListeners.clear() }
         // Re-seed non-module listener slots so addInfoListener continues to work
         // across full clear+install cycles.
-        mapListeners[ValidationInfo::class] = mutableListOf()
-        mapListeners[UserEventInfo::class] = mutableListOf()
+        seedListenerSlots()
         eventBufferLock.withLock { eventBuffer.clear() }
     }
 
+    // ValidationInfo (FEAT-03) and UserEventInfo have no PerformanceModule that installs
+    // them, so their slots must always exist — otherwise addInfoListener would only log
+    // "Can't add listener" for them.
+    private fun seedListenerSlots() {
+        ensureListenerSlot(ValidationInfo::class)
+        ensureListenerSlot(UserEventInfo::class)
+    }
+
+    @PublishedApi
+    internal fun listenerSlot(type: KClass<*>): MutableList<InfoListener<*>>? =
+        listenersLock.withLock { mapListeners[type] }
+
+    @PublishedApi
+    internal fun ensureListenerSlot(type: KClass<*>): MutableList<InfoListener<*>> =
+        listenersLock.withLock { mapListeners.getOrPut(type) { CopyOnWriteList() } }
+
+    @PublishedApi
+    internal fun removeListenerSlot(type: KClass<*>) {
+        listenersLock.withLock { mapListeners.remove(type) }
+    }
+
+    // A failing module must never block the teardown of the others or reach the host app.
+    @PublishedApi
+    internal fun tearDown(performance: Performance<*, *, *>) {
+        try {
+            performance.stop()
+        } catch (t: Throwable) {
+            logger.log("Performance.stop() threw: ${t::class.simpleName} ${t.message}")
+        }
+        try {
+            (performance as? Cleanable)?.clean()
+        } catch (t: Throwable) {
+            logger.log("Performance.clean() threw: ${t::class.simpleName} ${t.message}")
+        }
+    }
+
     inline fun <reified I : Info> addInfoListener(noinline listener: InfoListener<I>): Engine {
-        mapListeners[I::class]?.add(listener)
+        listenerSlot(I::class)?.add(listener)
             ?: logger.log(
                 "Can't add listener, maybe you should try to install a module before adding a listener"
             )
@@ -108,11 +140,11 @@ open class Engine {
 
     @Suppress("UNCHECKED_CAST")
     inline fun <reified I : Info> emit(info: I) {
-        (mapListeners[I::class] as? List<InfoListener<I>>)?.forEach { it.invoke(info) }
+        (listenerSlot(I::class) as? List<InfoListener<I>>)?.forEach { it.invoke(info) }
     }
 
     inline fun <reified I : Info> removeInfoListener(noinline listener: InfoListener<I>) {
-        mapListeners[I::class]?.remove(listener)
+        listenerSlot(I::class)?.remove(listener)
     }
 
     /**
@@ -148,11 +180,10 @@ open class Engine {
 
     @PublishedApi
     internal fun dispatchToIntegrations(event: KonitorEvent) {
-        // Snapshot to avoid ConcurrentModificationException if an integration
-        // re-enters and calls removeIntegration during onEvent. Per threat T-16-02,
-        // a single integration's failure must never affect the others or Konitor core.
-        val snapshot = integrationList.toList()
-        for (integration in snapshot) {
+        // integrationList iterates over a snapshot, so an integration may re-enter and
+        // call removeIntegration during onEvent. Per threat T-16-02, a single
+        // integration's failure must never affect the others or Konitor core.
+        for (integration in integrationList) {
             try {
                 integration.onEvent(event)
             } catch (t: Throwable) {
@@ -166,6 +197,9 @@ open class Engine {
     /**
      * Phase 24 D-01. Buffer a named instant event and dispatch a
      * `KonitorEvent(moduleName="event")` to integrations.
+     *
+     * [UserEventInfo] listeners and integrations are invoked synchronously on the calling
+     * thread, unlike metric listeners. Switch threads in the listener before touching UI.
      *
      * No-op when [KonitorConfig.eventsEnabled] is `false` (D-06).
      */
@@ -268,11 +302,6 @@ open class Engine {
      * Called by `RecordingManager.exportTrace()` to fold custom events into the
      * Perfetto trace.
      */
-    /**
-     * Phase 24 D-10. Snapshot of the current event buffer. Called by
-     * [com.smellouk.konitor.ui.RecordingManager] to fold custom events into the
-     * Perfetto trace at export time.
-     */
     fun drainEvents(): List<EventRecord> = eventBufferLock.withLock { eventBuffer.toList() }
 
     private fun bufferEvent(record: EventRecord) {
@@ -286,7 +315,7 @@ open class Engine {
     private fun dispatchEvent(name: String, timestampNs: Long, durationMs: Long?) {
         val info = UserEventInfo(name, durationMs)
         // Push to direct listeners (addInfoListener<UserEventInfo> subscribers).
-        (mapListeners[UserEventInfo::class] as? MutableList<InfoListener<UserEventInfo>>)
+        (listenerSlot(UserEventInfo::class) as? List<InfoListener<UserEventInfo>>)
             ?.forEach { it.invoke(info) }
         if (integrationList.isEmpty()) return
         val event = KonitorEvent(
@@ -301,10 +330,9 @@ open class Engine {
     @Suppress("UNCHECKED_CAST")
     inline fun <C : Config, reified I : Info> uninstall(module: PerformanceModule<C, I>) {
         val target = performanceList.find { it::class == module.performance::class } ?: return
-        target.stop()
-        if (target is Cleanable) (target as Cleanable).clean()
+        tearDown(target)
         performanceList.remove(target)
-        mapListeners.remove(I::class)
+        removeListenerSlot(I::class)
     }
 
     @Suppress("UNCHECKED_CAST")
@@ -314,9 +342,7 @@ open class Engine {
                 logger.log("${performance::class.simpleName} performance is already installed!")
                 return
             }
-            if (!mapListeners.containsKey(I::class)) {
-                mapListeners[I::class] = mutableListOf()
-            }
+            val slot = ensureListenerSlot(I::class) as MutableList<InfoListener<I>>
 
             // Internal integration fan-out listener. Added FIRST so that user listeners
             // registered later via addInfoListener still see Info updates after this one
@@ -337,15 +363,18 @@ open class Engine {
                     dispatchToIntegrations(event)
                 }
             }
-            (mapListeners[I::class] as MutableList<InfoListener<I>>).add(integrationFanOut)
+            slot.add(integrationFanOut)
 
             val isInitialized = config.isEnabled && performance.initialize(
                 config,
-                mapListeners[I::class] as List<InfoListener<I>>
+                slot
             )
             if (isInitialized) {
                 performanceList.add(performance)
             } else {
+                // Keep the slot but drop the fan-out: a later successful install adds its
+                // own, and two of them would send every event to integrations twice.
+                slot.remove(integrationFanOut)
                 logger.log(
                     "${performance::class.simpleName} performance is not initialized! " +
                             "could be disabled or failed to initialize."
@@ -370,6 +399,8 @@ open class Engine {
      * compared against epoch (0L), so any wall-clock greater than 10_000ms would
      * trivially flag every freshly-installed module as a 10-second problem.
      *
+     * [EventDriven] modules are skipped: having nothing to report is their healthy state.
+     *
      * This is a point-in-time call (D-13). No background scheduling. Callers
      * invoke it on demand — typically after their own setup-timeout window.
      */
@@ -377,6 +408,7 @@ open class Engine {
     fun validate(): List<String> {
         val nowMs = engineCurrentTimeMs()
         val problems = performanceList.mapNotNull { performance ->
+            if (performance is EventDriven) return@mapNotNull null
             val last = performance.lastValidSampleAt
             val installed = performance.installedAt
             val elapsed = when {
@@ -392,7 +424,7 @@ open class Engine {
             }
         }
         // Emit the list as ValidationInfo to all registered listeners (D-12).
-        (mapListeners[ValidationInfo::class] as? MutableList<InfoListener<ValidationInfo>>)
+        (listenerSlot(ValidationInfo::class) as? List<InfoListener<ValidationInfo>>)
             ?.forEach { it.invoke(ValidationInfo(problems)) }
         return problems
     }

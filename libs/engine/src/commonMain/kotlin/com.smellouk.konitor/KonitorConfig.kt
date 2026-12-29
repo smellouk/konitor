@@ -1,6 +1,7 @@
 package com.smellouk.konitor
 
 import com.smellouk.konitor.api.EMPTY
+import com.smellouk.konitor.api.KonitorDslMarker
 import com.smellouk.konitor.api.Logger
 
 /**
@@ -20,6 +21,7 @@ class KonitorConfig internal constructor(
         val DEFAULT = KonitorConfig(logger = Logger.EMPTY, eventsEnabled = true)
     }
 
+    @KonitorDslMarker
     class Builder {
         var logger: Logger = DEFAULT.logger
         var eventsEnabled: Boolean = DEFAULT.eventsEnabled
