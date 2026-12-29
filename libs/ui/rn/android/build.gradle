@@ -64,8 +64,9 @@ dependencies {
         implementation project(':libs:rn')
         debugImplementation project(':libs:ui:kmm')
     } else {
-        // Version string is a placeholder; composite-build substitution ignores the version.
-        def v = "local"
+        // The published Konitor version. The demo replaces these with the monorepo projects,
+        // whatever the version.
+        def v = "1.0.0" // x-release-please-version
         implementation "com.smellouk.konitor:engine:$v"
         implementation "com.smellouk.konitor:cpu-module:$v"
         implementation "com.smellouk.konitor:fps-module:$v"
@@ -77,6 +78,6 @@ dependencies {
         implementation "com.smellouk.konitor:thermal-module:$v"
         implementation "com.smellouk.konitor:gpu-module:$v"
         implementation "com.smellouk.konitor:rn:$v"
-        debugImplementation "com.smellouk.konitor:kmm:$v"
+        debugImplementation "com.smellouk.konitor:ui:$v"
     }
 }

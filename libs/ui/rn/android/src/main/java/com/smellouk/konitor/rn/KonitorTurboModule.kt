@@ -4,7 +4,6 @@ import com.facebook.react.bridge.Arguments
 import com.facebook.react.bridge.ReactApplicationContext
 import com.facebook.react.bridge.ReadableMap
 import com.facebook.react.bridge.ReadableType
-import com.facebook.react.bridge.UiThreadUtil
 import com.facebook.react.module.annotations.ReactModule
 import com.smellouk.konitor.Konitor
 import com.smellouk.konitor.cpu.CpuInfo
@@ -39,7 +38,6 @@ import com.smellouk.konitor.rn.JsIssueModule
 import com.smellouk.konitor.rn.JsMemoryInfo
 import com.smellouk.konitor.rn.JsMemoryModule
 import com.smellouk.konitor.rn.JsRuntimeBridge
-import com.smellouk.konitor.ui.KonitorUi
 
 /**
  * Android TurboModule implementation of `KonitorModule`.
@@ -257,21 +255,13 @@ class KonitorTurboModule(reactContext: ReactApplicationContext) :
     }
 
     // ─── Overlay (D-10, D-11) ─────────────────────────────────────────────
-    // KonitorUi.show(context) / hide() are public facades added in Plan 02.
-    // Pitfall 4 (RESEARCH.md): MUST run on UI thread — AndroidOverlayManager
-    // requires main-thread execution.
+    // KonitorOverlay switches to the UI thread, and does nothing in release builds.
     override fun showOverlay() {
-        if (!BuildConfig.DEBUG) return
-        UiThreadUtil.runOnUiThread {
-            KonitorUi.show(reactApplicationContext)
-        }
+        KonitorOverlay.show(reactApplicationContext)
     }
 
     override fun hideOverlay() {
-        if (!BuildConfig.DEBUG) return
-        UiThreadUtil.runOnUiThread {
-            KonitorUi.hide()
-        }
+        KonitorOverlay.hide()
     }
 
     // ─── JS bridge write methods ──────────────────────────────────────────

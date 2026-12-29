@@ -9,9 +9,17 @@
 # It REPLACES the legacy React-Core dependency line in the original
 # KonitorNative.podspec.
 
+require 'json'
+
+# __FILE__ can be a symlink inside node_modules, so resolve it first.
+package_dir = File.dirname(File.realpath(__FILE__))
+package = JSON.parse(File.read(File.join(package_dir, 'package.json')))
+in_monorepo = File.exist?(File.join(package_dir, '../../apple-sdk/build.gradle.kts'))
+konitor_version = '1.0.0' # x-release-please-version
+
 Pod::Spec.new do |s|
   s.name         = 'react-native-konitor'
-  s.version      = '0.1.0'
+  s.version      = package['version']
   s.summary      = 'Konitor performance monitoring for React Native (TurboModule, New Architecture)'
   s.description  = <<-DESC
     Native iOS bridge for Konitor performance monitoring engine.
@@ -29,30 +37,34 @@ Pod::Spec.new do |s|
 
   s.source_files = 'ios/*.{h,m,mm}'
 
-  # Vendored Konitor.xcframework — built by Gradle (see script_phases).
-  # Use File.expand_path from __FILE__ so the path resolves correctly whether
-  # this podspec is consumed via a direct :path declaration or via a node_modules
-  # symlink (where relative paths would otherwise resolve against the symlink target).
-  s.vendored_frameworks = '../apple-sdk/build/XCFrameworks/release/Konitor.xcframework'
-
   # New Architecture dependency macro — replaces the legacy React-Core dependency.
   # Provided by react-native >= 0.73 (CONTEXT.md D-04 minimum RN version).
   install_modules_dependencies(s)
 
-  # Build Konitor XCFramework before this pod compiles. The script runs from
-  # `$PODS_ROOT` which is typically `<consumer-app>/ios/Pods`. Walk up until
-  # we hit the monorepo root that owns the gradle wrapper.
-  s.script_phases = [{
-    :name              => 'Build Konitor XCFramework',
-    :script            => %q{
-set -e
-# PODS_ROOT = e.g. /repo/demos/react-native/ios/Pods
-# Need to reach repo root: ../../../..
-REPO_ROOT="$PODS_ROOT/../../../.."
-echo "Building Konitor.xcframework from $REPO_ROOT"
-cd "$REPO_ROOT" && ./gradlew :libs:apple-sdk:assembleKonitorXCFramework
-},
-    :execution_position => :before_compile,
-    :output_files       => ['$(PODS_ROOT)/../../../../libs/apple-sdk/build/XCFrameworks/release/Konitor.xcframework/Info.plist']
-  }]
+  if in_monorepo
+    # Vendored Konitor.xcframework — built by Gradle (see script_phases).
+    # Use File.expand_path from __FILE__ so the path resolves correctly whether
+    # this podspec is consumed via a direct :path declaration or via a node_modules
+    # symlink (where relative paths would otherwise resolve against the symlink target).
+    s.vendored_frameworks = '../apple-sdk/build/XCFrameworks/release/Konitor.xcframework'
+
+    # Build Konitor XCFramework before this pod compiles. The script runs from
+    # `$PODS_ROOT` which is typically `<consumer-app>/ios/Pods`. Walk up until
+    # we hit the monorepo root that owns the gradle wrapper.
+    s.script_phases = [{
+      :name              => 'Build Konitor XCFramework',
+      :script            => %q{
+  set -e
+  # PODS_ROOT = e.g. /repo/demos/react-native/ios/Pods
+  # Need to reach repo root: ../../../..
+  REPO_ROOT="$PODS_ROOT/../../../.."
+  echo "Building Konitor.xcframework from $REPO_ROOT"
+  cd "$REPO_ROOT" && ./gradlew :libs:apple-sdk:assembleKonitorXCFramework
+  },
+      :execution_position => :before_compile,
+      :output_files       => ['$(PODS_ROOT)/../../../../libs/apple-sdk/build/XCFrameworks/release/Konitor.xcframework/Info.plist']
+    }]
+  else
+    s.ios.dependency 'Konitor', konitor_version
+  end
 end
