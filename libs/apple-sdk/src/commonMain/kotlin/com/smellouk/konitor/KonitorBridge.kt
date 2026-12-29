@@ -42,7 +42,7 @@ class KonitorBridge {
     fun simulateSlowSpan() {
         val span = IssueSpans.begin("demo_slow_span")
         CoroutineScope(Dispatchers.Default + SupervisorJob()).launch {
-            delay(1_100L)
+            delay(DEMO_SLOW_SPAN_MS)
             span.end()
         }
     }
@@ -51,5 +51,7 @@ class KonitorBridge {
     fun stop() = engine.stop()
     fun clear() = engine.clear()
 }
+
+private const val DEMO_SLOW_SPAN_MS = 1_100L
 
 internal expect fun installAndListenIssues(onIssue: (IssueInfo) -> Unit)
