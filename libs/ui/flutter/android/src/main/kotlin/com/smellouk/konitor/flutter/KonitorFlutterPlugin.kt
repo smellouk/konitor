@@ -27,7 +27,6 @@ import com.smellouk.konitor.network.NetworkInfo
 import com.smellouk.konitor.network.NetworkModule
 import com.smellouk.konitor.thermal.ThermalInfo
 import com.smellouk.konitor.thermal.ThermalModule
-import com.smellouk.konitor.ui.KonitorUi
 import io.flutter.embedding.engine.plugins.FlutterPlugin
 import io.flutter.embedding.engine.plugins.activity.ActivityAware
 import io.flutter.embedding.engine.plugins.activity.ActivityPluginBinding
@@ -86,7 +85,7 @@ class KonitorFlutterPlugin : FlutterPlugin, MethodChannel.MethodCallHandler, Act
                 val config = call.arguments as? Map<*, *>
                 installModulesAndListeners(config)
                 // Re-register the chip's event listener that Konitor.clear() wiped.
-                KonitorUi.reattachEventListener()
+                KonitorOverlay.reattachEventListener()
                 Konitor.start()
                 result.success(null)
             }
@@ -95,15 +94,11 @@ class KonitorFlutterPlugin : FlutterPlugin, MethodChannel.MethodCallHandler, Act
                 result.success(null)
             }
             "showOverlay" -> {
-                if (BuildConfig.DEBUG) {
-                    activity?.runOnUiThread { KonitorUi.show(applicationContext) }
-                }
+                KonitorOverlay.show(activity)
                 result.success(null)
             }
             "hideOverlay" -> {
-                if (BuildConfig.DEBUG) {
-                    activity?.runOnUiThread { KonitorUi.hide() }
-                }
+                KonitorOverlay.hide(activity)
                 result.success(null)
             }
             "logEvent" -> {
