@@ -14,6 +14,7 @@ import com.smellouk.konitor.api.IWatcher
 import com.smellouk.konitor.api.Logger
 import com.smellouk.konitor.api.Performance
 import com.smellouk.konitor.jank.repository.JankFrameTracker
+import java.lang.ref.WeakReference
 
 internal class JankPerformance(
     watcher: IWatcher<JankInfo>,
@@ -24,6 +25,9 @@ internal class JankPerformance(
 ) : Performance<JankConfig, IWatcher<JankInfo>, JankInfo>(watcher, logger), Cleanable {
 
     private val mainHandler = Handler(Looper.getMainLooper())
+
+    // Main thread only. Weak so a finished activity's window is not retained.
+    private var trackedWindow: WeakReference<Window>? = null
 
     private val frameListener = Window.OnFrameMetricsAvailableListener { _, metrics, _ ->
         frameTracker.onFrame(metrics)
@@ -41,6 +45,7 @@ internal class JankPerformance(
 
     override fun initialize(config: JankConfig, listeners: List<InfoListener<JankInfo>>): Boolean {
         if (!super.initialize(config, listeners)) return false
+        application.unregisterActivityLifecycleCallbacks(lifecycleCallbacks)
         application.registerActivityLifecycleCallbacks(lifecycleCallbacks)
         initialActivity?.let { mainHandler.post { registerWindow(it.window) } }
         return true
@@ -48,17 +53,25 @@ internal class JankPerformance(
 
     private fun registerWindow(window: Window) {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
+            // initialActivity may also report onActivityResumed; adding the listener twice
+            // to one window would count every frame twice.
+            if (trackedWindow?.get() === window) return
+            trackedWindow?.get()?.let { unregisterWindow(it) }
             window.addOnFrameMetricsAvailableListener(frameListener, mainHandler)
+            trackedWindow = WeakReference(window)
         }
     }
 
     private fun unregisterWindow(window: Window) {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
             try { window.removeOnFrameMetricsAvailableListener(frameListener) } catch (_: Exception) {}
+            if (trackedWindow?.get() === window) trackedWindow = null
         }
     }
 
     override fun clean() {
         application.unregisterActivityLifecycleCallbacks(lifecycleCallbacks)
+        mainHandler.removeCallbacksAndMessages(null)
+        trackedWindow?.get()?.let { unregisterWindow(it) }
     }
 }
