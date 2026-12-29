@@ -228,129 +228,22 @@ Each metric has its own stream (`fpsStream`, `memoryStream`, `gpuStream`, and so
 
 ## Service integrations
 
-Konitor can forward metrics and crash events to third-party observability services. Each
-integration is a separate artifact, so add only the ones you need. Nothing is forwarded unless
-you explicitly enable it in the DSL config (all forwarding flags default to `false`).
+Forward metrics, issues, and custom events to a service you already use.
 
-Use `addIntegration()` on the `Konitor` engine instance to attach an integration module:
-
-```kotlin
-Konitor
-    .install(CpuModule)
-    .install(MemoryModule(context))
-    .addIntegration(SentryModule(dsn = "https://abc123@sentry.io/123456") {
-        forwardIssues      = true   // IssueInfo -> Sentry.captureException
-        forwardCpuAbove    = 80f    // CPU > 80 % -> Sentry breadcrumb
-        forwardMemoryAbove = 85f    // Memory > 85 % -> Sentry breadcrumb
-        forwardFps         = false
-    })
-```
-
-### Sentry
-
-Routes `IssueInfo` events as `Sentry.captureException` and CPU / Memory / FPS metrics as Sentry
-breadcrumbs (only when the configured threshold is exceeded).
-
-**Dependency:**
+| Service | Artifact | What it receives | Works on |
+|---------|----------|------------------|----------|
+| Sentry | `sentry-integration` | Issues, custom events, CPU, memory, FPS | Android, iOS, macOS, JVM |
+| Firebase Crashlytics | `firebase-integration` | Issues, custom events | Android, iOS |
+| OpenTelemetry (Grafana, Datadog, and others) | `opentelemetry-integration` | Custom events, CPU, memory, FPS | Android, JVM |
 
 ```kotlin
-dependencies {
-    implementation("com.smellouk.konitor:sentry-integration:$konitorVersion")
-}
+Konitor.addIntegration(SentryModule(dsn = "https://abc123@sentry.io/123456") {
+    forwardIssues = true
+    forwardCpuAbove = 80f   // percent
+})
 ```
 
-**Supported platforms:** Android, iOS, JVM, macOS (JS and WasmJS excluded — `sentry-kotlin-multiplatform:0.13.0` does not publish JS/WasmJS artifacts).
-
-**DSL options:**
-
-| Option | Type | Default | Description |
-|--------|------|---------|-------------|
-| `dsn` | `String` | required | Your Sentry project DSN |
-| `forwardIssues` | `Boolean` | `false` | Send `IssueInfo` as `captureException` |
-| `forwardCpuAbove` | `Float?` | `null` | Send CPU breadcrumb when ratio exceeds this value (0–100) |
-| `forwardMemoryAbove` | `Float?` | `null` | Send memory breadcrumb when ratio exceeds this value (0–100) |
-| `forwardFps` | `Boolean` | `false` | Send FPS breadcrumb on every poll |
-
-### Firebase Crashlytics
-
-Routes `IssueInfo` events as Firebase Crashlytics non-fatal exceptions. CPU, memory, and FPS
-are not forwarded — Crashlytics is for error tracking, not performance metrics.
-
-**Dependency:**
-
-```kotlin
-dependencies {
-    implementation("com.smellouk.konitor:firebase-integration:$konitorVersion")
-}
-```
-
-**Supported platforms:** Android (real Crashlytics SDK), iOS (NSError wrapping via CocoaPods).
-On JVM, macOS, JS, and WasmJS the integration is a no-op — no platform guard is needed in
-your code.
-
-> **Note:** Firebase must already be initialised by the host app before Konitor starts.
-> On Android this means a valid `google-services.json` and the `com.google.gms.google-services`
-> plugin. On iOS this means a valid `GoogleService-Info.plist` loaded at app launch.
-
-**DSL usage:**
-
-```kotlin
-Konitor
-    .install(IssuesModule(context))
-    .addIntegration(
-        FirebaseModule {
-            forwardIssues = true  // IssueInfo -> Crashlytics.recordException / recordError
-        }
-    )
-```
-
-### OpenTelemetry (Grafana, Datadog, New Relic, Honeycomb, …)
-
-Exports CPU, memory, and FPS metrics as OpenTelemetry gauge measurements over OTLP HTTP.
-One OTLP endpoint covers all compatible backends — no need for separate `konitor-grafana`
-or `konitor-datadog` artifacts.
-
-**Dependency:**
-
-```kotlin
-dependencies {
-    implementation("com.smellouk.konitor:opentelemetry-integration:$konitorVersion")
-}
-```
-
-**Supported platforms:** Android and JVM (real OTLP gauge export via opentelemetry-java 1.51.0).
-On iOS, macOS, JS, and WasmJS the integration is a no-op — the opentelemetry-kotlin SDK
-has no Metrics API for those targets.
-
-**DSL usage:**
-
-```kotlin
-Konitor
-    .install(CpuModule)
-    .install(MemoryModule(context))
-    .addIntegration(
-        OpenTelemetryModule(
-            otlpEndpointUrl = "https://otlp-gateway-prod-us-central-0.grafana.net/otlp/v1/metrics"
-        ) {
-            otlpAuthToken         = "Bearer glc_eyJ..."
-            forwardCpu            = true
-            forwardMemory         = true
-            forwardFps            = false
-            exportIntervalSeconds = 30L
-        }
-    )
-```
-
-**DSL options:**
-
-| Option | Type | Default | Description |
-|--------|------|---------|-------------|
-| `otlpEndpointUrl` | `String` | required | OTLP HTTP metrics endpoint (`http://` or `https://` prefix required) |
-| `otlpAuthToken` | `String?` | `null` | Bearer token or API key for the endpoint |
-| `forwardCpu` | `Boolean` | `false` | Export CPU ratio as `konitor.cpu.usage` gauge |
-| `forwardMemory` | `Boolean` | `false` | Export heap usage as `konitor.memory.usage` gauge |
-| `forwardFps` | `Boolean` | `false` | Export FPS as `konitor.fps` gauge |
-| `exportIntervalSeconds` | `Long` | `30` | How often the OTLP reader flushes gauges to the backend |
+Custom events are forwarded by default; everything else is off until you turn it on. [docs/INTEGRATIONS.md](docs/INTEGRATIONS.md) lists every option.
 
 ## Versioning
 
