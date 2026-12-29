@@ -12,36 +12,29 @@ internal class SlowStartDetector(
     private val config: SlowStartConfig,
     private val application: Application
 ) : IssueDetector {
-    private var moduleStartMs = 0L
     private var callbacks: Application.ActivityLifecycleCallbacks? = null
 
     override fun start(pingIntervalMs: Long, onIssue: (Issue) -> Unit) {
-        moduleStartMs = currentPlatformTimeMs()
-        var isColdStart = true
+        val timer = StartTimer(currentPlatformTimeMs())
 
         callbacks = object : Application.ActivityLifecycleCallbacks {
             override fun onActivityResumed(activity: Activity) {
-                val elapsed = currentPlatformTimeMs() - moduleStartMs
-                if (isColdStart) {
-                    isColdStart = false
-                    if (elapsed > config.coldStartThresholdMs) {
-                        onIssue(buildIssue(IssueType.SLOW_COLD_START, elapsed, config.coldStartThresholdMs, config))
-                    }
-                } else if (elapsed > config.hotStartThresholdMs) {
-                    onIssue(buildIssue(IssueType.SLOW_HOT_START, elapsed, config.hotStartThresholdMs, config))
+                val measured = timer.onResumed(currentPlatformTimeMs()) ?: return
+                val type = if (measured.isCold) IssueType.SLOW_COLD_START else IssueType.SLOW_HOT_START
+                val threshold = if (measured.isCold) config.coldStartThresholdMs else config.hotStartThresholdMs
+                if (measured.elapsedMs > threshold) {
+                    onIssue(buildIssue(type, measured.elapsedMs, threshold, config))
                 }
-                moduleStartMs = currentPlatformTimeMs()
             }
 
-            override fun onActivityPaused(activity: Activity) {
-                moduleStartMs = currentPlatformTimeMs()
-            }
+            override fun onActivityCreated(activity: Activity, savedInstanceState: Bundle?) =
+                timer.onCreated(currentPlatformTimeMs())
 
-            override fun onActivityCreated(activity: Activity, savedInstanceState: Bundle?) {}
-            override fun onActivityStarted(activity: Activity) {}
-            override fun onActivityStopped(activity: Activity) {}
+            override fun onActivityStarted(activity: Activity) = timer.onStarted(currentPlatformTimeMs())
+            override fun onActivityPaused(activity: Activity) = timer.onPaused()
+            override fun onActivityStopped(activity: Activity) = timer.onStopped()
             override fun onActivitySaveInstanceState(activity: Activity, outState: Bundle) {}
-            override fun onActivityDestroyed(activity: Activity) {}
+            override fun onActivityDestroyed(activity: Activity) = timer.onDestroyed()
         }.also { application.registerActivityLifecycleCallbacks(it) }
     }
 
