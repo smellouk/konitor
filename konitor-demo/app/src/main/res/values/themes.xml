@@ -1,0 +1,73 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Theme.KonitorDemo" parent="Theme.MaterialComponents.NoActionBar">
+        <item name="colorPrimary">@color/konitor_blue</item>
+        <item name="colorPrimaryVariant">@color/konitor_mantle</item>
+        <item name="colorOnPrimary">@color/konitor_base</item>
+        <item name="colorSecondary">@color/konitor_teal</item>
+        <item name="colorOnSecondary">@color/konitor_base</item>
+        <item name="android:windowBackground">@color/konitor_base</item>
+        <item name="android:statusBarColor">@color/konitor_mantle</item>
+        <item name="android:navigationBarColor">@color/konitor_mantle</item>
+        <item name="android:textColorPrimary">@color/konitor_text</item>
+        <item name="android:textColorSecondary">@color/konitor_subtext</item>
+    </style>
+
+    <style name="Demo.Screen" parent="">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:orientation">vertical</item>
+        <item name="android:padding">20dp</item>
+    </style>
+
+    <style name="Demo.Description" parent="">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:layout_marginBottom">16dp</item>
+        <item name="android:textColor">@color/konitor_subtext</item>
+        <item name="android:textSize">14sp</item>
+    </style>
+
+    <style name="Demo.Value" parent="">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:layout_marginBottom">12dp</item>
+        <item name="android:textColor">@color/konitor_text</item>
+        <item name="android:textSize">16sp</item>
+        <item name="android:fontFamily">monospace</item>
+    </style>
+
+    <style name="Demo.Headline" parent="Demo.Value">
+        <item name="android:gravity">center</item>
+        <item name="android:textSize">56sp</item>
+        <item name="android:textStyle">bold</item>
+    </style>
+
+    <style name="Demo.MetricRow" parent="">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">48dp</item>
+    </style>
+
+    <style name="Demo.Button" parent="Widget.MaterialComponents.Button.OutlinedButton">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:layout_marginTop">8dp</item>
+        <item name="android:textColor">@color/konitor_text</item>
+        <item name="backgroundTint">@color/konitor_surface</item>
+        <item name="strokeColor">@color/konitor_overlay</item>
+    </style>
+
+    <style name="Demo.Button.Small">
+        <item name="android:layout_width">wrap_content</item>
+        <item name="android:layout_marginEnd">8dp</item>
+    </style>
+
+    <style name="Demo.IssueText" parent="">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:layout_marginTop">4dp</item>
+        <item name="android:ellipsize">end</item>
+        <item name="android:textColor">@color/konitor_text</item>
+        <item name="android:textSize">13sp</item>
+    </style>
+</resources>

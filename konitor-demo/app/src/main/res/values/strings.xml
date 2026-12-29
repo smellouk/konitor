@@ -1,0 +1,80 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name" translatable="false">Konitor Demo</string>
+
+    <string name="tab_cpu">CPU</string>
+    <string name="tab_fps">FPS</string>
+    <string name="tab_memory">Memory</string>
+    <string name="tab_network">Network</string>
+    <string name="tab_issues">Issues</string>
+    <string name="tab_jank">Jank</string>
+    <string name="tab_gc">GC</string>
+    <string name="tab_thermal">Thermal</string>
+
+    <string name="waiting">Waiting for data</string>
+    <string name="unavailable">Unavailable</string>
+    <string name="not_supported">Not supported on this device</string>
+
+    <string name="cpu_description">Spins four background threads. The App row should climb within a couple of seconds.</string>
+    <string name="cpu_total">Total</string>
+    <string name="cpu_app">App</string>
+    <string name="cpu_user">User</string>
+    <string name="cpu_system">System</string>
+    <string name="cpu_iowait">IO wait</string>
+    <string name="cpu_start">Start CPU load</string>
+    <string name="cpu_stop">Stop CPU load</string>
+
+    <string name="fps_description">Frames rendered per second. Reset the lowest value, press Simulate jank on the Jank tab, then come back to see how far it dropped.</string>
+    <string name="fps_lowest">Lowest: %1$d</string>
+    <string name="fps_reset">Reset lowest</string>
+
+    <string name="memory_description">Each tap keeps 32 MB reachable, like a leak would. Allocation stops at 75 percent of the heap so the app does not run out of memory. Leaving the screen releases everything.</string>
+    <string name="memory_heap">Heap</string>
+    <string name="memory_ram">RAM</string>
+    <string name="memory_of">%1$.1f / %2$.1f MB</string>
+    <string name="memory_pss">PSS %1$.1f MB (Dalvik %2$.1f, native %3$.1f, other %4$.1f)</string>
+    <string name="memory_low">System reports low memory</string>
+    <string name="memory_leaked">Leaked: %1$d MB</string>
+    <string name="memory_limit">Leaked: %1$d MB (limit reached)</string>
+    <string name="memory_alloc">Alloc 32 MB</string>
+    <string name="memory_release">Release and GC</string>
+
+    <string name="jank_description">Blocks the main thread for 200 ms in each of five consecutive frames. Statistics cover the last 120 frames, so a spike fades gradually.</string>
+    <string name="jank_dropped">Janky frames: %1$d</string>
+    <string name="jank_ratio">Janky ratio: %1$.1f%%</string>
+    <string name="jank_worst">Worst frame: %1$d ms</string>
+    <string name="jank_simulate">Simulate jank</string>
+
+    <string name="network_description">Downloads 5 MB and discards it. Values are the traffic since the previous sample, one second earlier.</string>
+    <string name="network_rx_app">App received: %1$.2f MB</string>
+    <string name="network_tx_app">App sent: %1$.2f MB</string>
+    <string name="network_rx_system">System received: %1$.2f MB</string>
+    <string name="network_tx_system">System sent: %1$.2f MB</string>
+    <string name="network_start">Download 5 MB</string>
+    <string name="network_stop">Cancel download</string>
+    <string name="network_done">Download finished</string>
+    <string name="network_failed">Download failed: %1$s</string>
+
+    <string name="gc_description">Allocates 200,000 short-lived 1 KB arrays in repeated bursts until stopped.</string>
+    <string name="gc_recent">Collections since last sample: %1$d</string>
+    <string name="gc_pause_recent">GC time since last sample: %1$d ms</string>
+    <string name="gc_total">Total collections: %1$d</string>
+    <string name="gc_pause_total">Total GC time: %1$d ms</string>
+    <string name="gc_start">Start GC pressure</string>
+    <string name="gc_stop">Stop GC pressure</string>
+
+    <string name="thermal_description">Loads every core to heat the device. This screen requires a physical device with Android 10 or later. Throttling can take several minutes to appear.</string>
+    <string name="thermal_throttling_yes">Throttling: yes</string>
+    <string name="thermal_throttling_no">Throttling: no</string>
+    <string name="thermal_temperature">Battery: %1$.1f °C</string>
+    <string name="thermal_start">Start CPU stress</string>
+    <string name="thermal_stop">Stop CPU stress</string>
+
+    <string name="issues_anr">ANR</string>
+    <string name="issues_crash">Crash</string>
+    <string name="issues_memory">Memory pressure</string>
+    <string name="issues_span">Slow span</string>
+    <string name="issues_clear">Clear</string>
+    <string name="issues_empty">No issues yet. ANR freezes the app for 6 seconds. Crash happens on a background thread and the app survives it.</string>
+    <string name="issues_header">%1$s  %2$s  %3$s</string>
+</resources>

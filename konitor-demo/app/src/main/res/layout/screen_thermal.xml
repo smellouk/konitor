@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent">
+
+    <LinearLayout style="@style/Demo.Screen">
+
+        <TextView
+            style="@style/Demo.Description"
+            android:text="@string/thermal_description" />
+
+        <TextView
+            android:id="@+id/thermalState"
+            style="@style/Demo.Value"
+            android:text="@string/waiting" />
+
+        <TextView
+            android:id="@+id/thermalThrottling"
+            style="@style/Demo.Value" />
+
+        <TextView
+            android:id="@+id/thermalTemperature"
+            style="@style/Demo.Value" />
+
+        <Button
+            android:id="@+id/thermalButton"
+            style="@style/Demo.Button"
+            android:text="@string/thermal_start" />
+
+    </LinearLayout>
+
+</ScrollView>

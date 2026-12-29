@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent">
+
+    <LinearLayout style="@style/Demo.Screen">
+
+        <TextView
+            style="@style/Demo.Description"
+            android:text="@string/memory_description" />
+
+        <com.smellouk.konitordemo.ui.MetricRowView
+            android:id="@+id/memoryHeapRow"
+            style="@style/Demo.MetricRow" />
+
+        <TextView
+            android:id="@+id/memoryHeapDetail"
+            style="@style/Demo.Value"
+            android:text="@string/waiting" />
+
+        <com.smellouk.konitordemo.ui.MetricRowView
+            android:id="@+id/memoryRamRow"
+            style="@style/Demo.MetricRow" />
+
+        <TextView
+            android:id="@+id/memoryRamDetail"
+            style="@style/Demo.Value"
+            android:text="@string/waiting" />
+
+        <TextView
+            android:id="@+id/memoryPss"
+            style="@style/Demo.Value"
+            android:text="@string/waiting" />
+
+        <TextView
+            android:id="@+id/memoryLeaked"
+            style="@style/Demo.Value" />
+
+        <Button
+            android:id="@+id/memoryAllocButton"
+            style="@style/Demo.Button"
+            android:text="@string/memory_alloc" />
+
+        <Button
+            android:id="@+id/memoryReleaseButton"
+            style="@style/Demo.Button"
+            android:text="@string/memory_release" />
+
+    </LinearLayout>
+
+</ScrollView>

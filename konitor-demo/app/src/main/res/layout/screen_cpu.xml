@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent">
+
+    <LinearLayout style="@style/Demo.Screen">
+
+        <TextView
+            style="@style/Demo.Description"
+            android:text="@string/cpu_description" />
+
+        <com.smellouk.konitordemo.ui.MetricRowView
+            android:id="@+id/cpuTotalRow"
+            style="@style/Demo.MetricRow" />
+
+        <com.smellouk.konitordemo.ui.MetricRowView
+            android:id="@+id/cpuAppRow"
+            style="@style/Demo.MetricRow" />
+
+        <com.smellouk.konitordemo.ui.MetricRowView
+            android:id="@+id/cpuUserRow"
+            style="@style/Demo.MetricRow" />
+
+        <com.smellouk.konitordemo.ui.MetricRowView
+            android:id="@+id/cpuSystemRow"
+            style="@style/Demo.MetricRow" />
+
+        <com.smellouk.konitordemo.ui.MetricRowView
+            android:id="@+id/cpuIoWaitRow"
+            style="@style/Demo.MetricRow" />
+
+        <TextView
+            android:id="@+id/cpuStatus"
+            style="@style/Demo.Value"
+            android:text="@string/waiting" />
+
+        <Button
+            android:id="@+id/cpuButton"
+            style="@style/Demo.Button"
+            android:text="@string/cpu_start" />
+
+    </LinearLayout>
+
+</ScrollView>

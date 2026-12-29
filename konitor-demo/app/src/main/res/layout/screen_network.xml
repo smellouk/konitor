@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent">
+
+    <LinearLayout style="@style/Demo.Screen">
+
+        <TextView
+            style="@style/Demo.Description"
+            android:text="@string/network_description" />
+
+        <TextView
+            android:id="@+id/networkRxApp"
+            style="@style/Demo.Value"
+            android:text="@string/waiting" />
+
+        <TextView
+            android:id="@+id/networkTxApp"
+            style="@style/Demo.Value" />
+
+        <TextView
+            android:id="@+id/networkRxSystem"
+            style="@style/Demo.Value" />
+
+        <TextView
+            android:id="@+id/networkTxSystem"
+            style="@style/Demo.Value" />
+
+        <TextView
+            android:id="@+id/networkStatus"
+            style="@style/Demo.Value" />
+
+        <Button
+            android:id="@+id/networkButton"
+            style="@style/Demo.Button"
+            android:text="@string/network_start" />
+
+    </LinearLayout>
+
+</ScrollView>

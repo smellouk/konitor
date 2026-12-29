@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Catppuccin Mocha -->
+    <color name="konitor_base">#1E1E2E</color>
+    <color name="konitor_mantle">#181825</color>
+    <color name="konitor_surface">#313244</color>
+    <color name="konitor_overlay">#585B70</color>
+    <color name="konitor_text">#CDD6F4</color>
+    <color name="konitor_subtext">#A6ADC8</color>
+    <color name="konitor_blue">#89B4FA</color>
+    <color name="konitor_green">#A6E3A1</color>
+    <color name="konitor_yellow">#F9E2AF</color>
+    <color name="konitor_peach">#FAB387</color>
+    <color name="konitor_purple">#CBA6F7</color>
+    <color name="konitor_teal">#94E2D5</color>
+    <color name="konitor_red">#F38BA8</color>
+</resources>

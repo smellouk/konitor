@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent">
+
+    <LinearLayout style="@style/Demo.Screen">
+
+        <TextView
+            style="@style/Demo.Description"
+            android:text="@string/jank_description" />
+
+        <TextView
+            android:id="@+id/jankDropped"
+            style="@style/Demo.Value"
+            android:text="@string/waiting" />
+
+        <TextView
+            android:id="@+id/jankRatio"
+            style="@style/Demo.Value" />
+
+        <TextView
+            android:id="@+id/jankWorst"
+            style="@style/Demo.Value" />
+
+        <Button
+            android:id="@+id/jankButton"
+            style="@style/Demo.Button"
+            android:text="@string/jank_simulate" />
+
+    </LinearLayout>
+
+</ScrollView>

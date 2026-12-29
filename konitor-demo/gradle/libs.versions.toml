@@ -1,0 +1,15 @@
+# Keep agp and kotlin equal to the versions in the Konitor repository: the local
+# composite build loads both plugin sets in one Gradle invocation.
+[versions]
+agp = "8.13.0"
+kotlin = "2.3.21"
+appcompat = "1.7.1"
+material = "1.13.0"
+
+[libraries]
+androidx-appcompat = { module = "androidx.appcompat:appcompat", version.ref = "appcompat" }
+material = { module = "com.google.android.material:material", version.ref = "material" }
+
+[plugins]
+android-application = { id = "com.android.application", version.ref = "agp" }
+kotlin-android = { id = "org.jetbrains.kotlin.android", version.ref = "kotlin" }
