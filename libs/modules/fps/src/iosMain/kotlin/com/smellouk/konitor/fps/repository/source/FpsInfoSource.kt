@@ -4,17 +4,11 @@ import com.smellouk.konitor.fps.repository.FpsInfoDto
 
 internal class FpsInfoSource {
     private val frameCounter = FrameCounter()
+    private val frameListener: (Long) -> Unit = frameCounter::onFrame
 
-    internal val frameListener: (Long) -> Unit = frameCounter::onFrame
+    fun start() = IosFpsTimer.start(frameListener)
 
-    init {
-        IosFpsTimer.addFrameListener(frameListener)
-    }
+    fun stop() = IosFpsTimer.stop(frameListener)
 
-    fun getFpsInfoDto(): FpsInfoDto {
-        // The timer is shared and may have dropped this listener since: building another
-        // FpsModule replaces it and clean() removes it. The polled source is the live one.
-        IosFpsTimer.addFrameListener(frameListener)
-        return frameCounter.drain()
-    }
+    fun getFpsInfoDto(): FpsInfoDto = frameCounter.drain()
 }

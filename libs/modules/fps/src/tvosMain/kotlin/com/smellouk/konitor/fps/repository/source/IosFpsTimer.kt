@@ -16,35 +16,33 @@ import platform.posix.clock_gettime
 import platform.posix.timespec
 import kotlin.concurrent.Volatile
 
+/** One timer for all FPS modules of the process: it runs as long as at least one of them listens. */
 @OptIn(ExperimentalForeignApi::class)
 internal object IosFpsTimer {
     private val scope = CoroutineScope(Dispatchers.Default + SupervisorJob())
     private var job: Job? = null
+
+    // Replaced, never mutated: the timer iterates it on a background thread.
     @Volatile
-    private var frameListener: ((Long) -> Unit)? = null
+    private var frameListeners: List<(Long) -> Unit> = emptyList()
 
-    fun setFrameListener(listener: (Long) -> Unit) {
-        frameListener = listener
-    }
-
-    fun start() {
+    fun start(listener: (Long) -> Unit) {
+        if (listener !in frameListeners) frameListeners += listener
         if (job?.isActive == true) return
         job = scope.launch {
             while (isActive) {
-                frameListener?.invoke(currentTimeNanos())
+                val now = currentTimeNanos()
+                frameListeners.forEach { it(now) }
                 delay(FRAME_INTERVAL_MS)
             }
         }
     }
 
-    fun stop() {
+    fun stop(listener: (Long) -> Unit) {
+        frameListeners -= listener
+        if (frameListeners.isNotEmpty()) return
         job?.cancel()
         job = null
-    }
-
-    fun clean() {
-        stop()
-        frameListener = null
     }
 
     private fun currentTimeNanos(): Long = memScoped {

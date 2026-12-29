@@ -23,6 +23,7 @@ internal class DisplayLinkTarget(val callback: () -> Unit) : NSObject() {
     fun tick() { callback() }
 }
 
+/** One timer for all FPS modules of the process: it runs as long as at least one of them listens. */
 @OptIn(ExperimentalForeignApi::class)
 internal object IosFpsTimer {
     private var displayLink: CADisplayLink? = null
@@ -32,15 +33,8 @@ internal object IosFpsTimer {
     @Volatile
     private var frameListeners: List<(Long) -> Unit> = emptyList()
 
-    fun addFrameListener(listener: (Long) -> Unit) {
-        if (!frameListeners.contains(listener)) frameListeners += listener
-    }
-
-    fun removeFrameListener(listener: (Long) -> Unit) {
-        frameListeners -= listener
-    }
-
-    fun start() {
+    fun start(listener: (Long) -> Unit) {
+        if (listener !in frameListeners) frameListeners += listener
         if (displayLink != null) return
         val t = DisplayLinkTarget { val now = currentTimeNanos(); frameListeners.forEach { it(now) } }
         linkTarget = t
@@ -49,15 +43,12 @@ internal object IosFpsTimer {
         displayLink = link
     }
 
-    fun stop() {
+    fun stop(listener: (Long) -> Unit) {
+        frameListeners -= listener
+        if (frameListeners.isNotEmpty()) return
         displayLink?.invalidate()
         displayLink = null
         linkTarget = null
-    }
-
-    fun clean() {
-        stop()
-        frameListeners = emptyList()
     }
 
     private fun currentTimeNanos(): Long = memScoped {

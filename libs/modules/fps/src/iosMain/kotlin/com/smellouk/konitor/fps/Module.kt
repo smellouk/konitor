@@ -27,15 +27,19 @@ fun FpsModule(
 
 private fun createPerformance(
     logger: Logger
-): Performance<FpsConfig, IWatcher<FpsInfo>, FpsInfo> = FpsPerformance(
-    watcher = FpsWatcher(
-        defaultDispatcher = Dispatchers.Default,
-        mainDispatcher = Dispatchers.Default,
-        repository = FpsInfoRepositoryImpl(
-            fpsInfoMapper = FpsInfoMapper(),
-            fpsSource = FpsInfoSource()
+): Performance<FpsConfig, IWatcher<FpsInfo>, FpsInfo> {
+    val fpsSource = FpsInfoSource()
+    return FpsPerformance(
+        fpsSource = fpsSource,
+        watcher = FpsWatcher(
+            defaultDispatcher = Dispatchers.Default,
+            mainDispatcher = Dispatchers.Default,
+            repository = FpsInfoRepositoryImpl(
+                fpsInfoMapper = FpsInfoMapper(),
+                fpsSource = fpsSource
+            ),
+            logger = logger
         ),
         logger = logger
-    ),
-    logger = logger
-)
+    )
+}
