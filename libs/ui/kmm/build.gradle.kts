@@ -4,6 +4,7 @@ plugins {
     id("org.jetbrains.compose")
     alias(libs.plugins.kotlin.compose)
     id("konitor.android.config")
+    id("konitor.publish")
 }
 
 // Compose Multiplatform 1.9.x does not publish tvOS klib variants for foundation, animation,
@@ -79,11 +80,18 @@ kotlin {
         freeCompilerArgs.add("-Xexpect-actual-classes")
     }
 
-    androidTarget()
+    androidTarget {
+        publishLibraryVariants("release")
+    }
     iosArm64()
     iosSimulatorArm64()
-    tvosArm64()
-    tvosSimulatorArm64()
+    // Compose Multiplatform 1.9 has no tvOS libraries for foundation, material3, or ui, and the
+    // compiler rejects their iOS builds, so these targets do not compile yet. They are off by
+    // default to keep them out of the published artifacts. Try them with -Pkonitor.ui.tvos=true.
+    if (providers.gradleProperty("konitor.ui.tvos").orNull == "true") {
+        tvosArm64()
+        tvosSimulatorArm64()
+    }
 
     sourceSets {
         commonMain.dependencies {
