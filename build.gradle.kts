@@ -37,12 +37,6 @@ extra.apply {
             set("KONITOR_GH_PAT", "")
         }
     }
-
-    val versionPropertiesFile = rootDir.resolve("gradle.properties")
-    val versionProperties = java.util.Properties().apply {
-        load(versionPropertiesFile.inputStream())
-    }
-    set("LIB_VERSION_NAME", versionProperties["VERSION_NAME"]?.toString() ?: "0.0.1")
 }
 
 allprojects {

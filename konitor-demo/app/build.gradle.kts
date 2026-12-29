@@ -45,6 +45,6 @@ dependencies {
     // The overlay attaches itself through a ContentProvider in debuggable builds. Konitor has no
     // publishing setup for this artifact, so it is available from local source only.
     if (gradle.extra["useLocalKonitor"] as Boolean) {
-        debugImplementation("com.smellouk.konitor:kmm:$konitorVersion")
+        debugImplementation("com.smellouk.konitor:ui:$konitorVersion")
     }
 }

@@ -29,8 +29,7 @@ import org.jetbrains.kotlin.gradle.plugin.KotlinJsCompilerType
  *
  * What is INTENTIONALLY NOT included (Pitfall 8 / Critical Finding #3):
  *   - androidTarget { publishLibraryVariants("release") } — modules that publish must
- *     declare this themselves. The api module is a KMP library but does NOT publish, so
- *     including it here would force publishLibraryVariants on api too.
+ *     declare this themselves, next to id("konitor.publish").
  *   - The id("konitor.publish") plugin — only publishing modules apply it.
  *
  * Modules that CANNOT use this plugin (Critical Finding #2):

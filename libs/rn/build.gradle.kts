@@ -8,6 +8,10 @@ android {
 }
 
 kotlin {
+    androidTarget {
+        publishLibraryVariants("release")
+    }
+
     sourceSets {
         val commonMain by getting {
             dependencies {

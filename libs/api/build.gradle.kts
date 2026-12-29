@@ -1,5 +1,6 @@
 plugins {
     id("konitor.kmp.library")
+    id("konitor.publish")
 }
 
 android {
@@ -7,6 +8,10 @@ android {
 }
 
 kotlin {
+    androidTarget {
+        publishLibraryVariants("release")
+    }
+
     sourceSets {
         val commonMain by getting {
             dependencies {

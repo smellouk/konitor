@@ -53,7 +53,7 @@ if (useLocalKonitor) {
             substitute(module("com.smellouk.konitor:jank-module")).using(project(":libs:modules:jank"))
             substitute(module("com.smellouk.konitor:gc-module")).using(project(":libs:modules:gc"))
             substitute(module("com.smellouk.konitor:thermal-module")).using(project(":libs:modules:thermal"))
-            substitute(module("com.smellouk.konitor:kmm")).using(project(":libs:ui:kmm"))
+            substitute(module("com.smellouk.konitor:ui")).using(project(":libs:ui:kmm"))
         }
     }
 }

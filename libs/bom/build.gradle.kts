@@ -10,6 +10,7 @@ val bomVersion: String = project.rootProject.findProperty("VERSION_NAME")?.toStr
 
 dependencies {
     constraints {
+        api("com.smellouk.konitor:api:$bomVersion")
         api("com.smellouk.konitor:engine:$bomVersion")
         api("com.smellouk.konitor:cpu-module:$bomVersion")
         api("com.smellouk.konitor:fps-module:$bomVersion")
@@ -20,5 +21,10 @@ dependencies {
         api("com.smellouk.konitor:gc-module:$bomVersion")
         api("com.smellouk.konitor:thermal-module:$bomVersion")
         api("com.smellouk.konitor:gpu-module:$bomVersion")
+        api("com.smellouk.konitor:ui:$bomVersion")
+        api("com.smellouk.konitor:rn:$bomVersion")
+        api("com.smellouk.konitor:sentry-integration:$bomVersion")
+        api("com.smellouk.konitor:firebase-integration:$bomVersion")
+        api("com.smellouk.konitor:opentelemetry-integration:$bomVersion")
     }
 }

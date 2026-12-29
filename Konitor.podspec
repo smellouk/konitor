@@ -1,7 +1,6 @@
 Pod::Spec.new do |s|
   s.name = 'Konitor'
-  # x-release-please-version
-  s.version      = '1.0.0'
+  s.version      = '1.0.0' # x-release-please-version
   s.summary      = 'Kotlin Multiplatform performance monitoring library'
   s.description  = <<-DESC
     Konitor is a small Kotlin Multiplatform library that provides
@@ -15,4 +14,8 @@ Pod::Spec.new do |s|
     :http => "https://github.com/smellouk/konitor/releases/download/v#{s.version}/Konitor.xcframework.zip"
   }
   s.vendored_frameworks = 'Konitor.xcframework'
+
+  # The XCFramework ships arm64 slices only.
+  s.pod_target_xcconfig  = { 'EXCLUDED_ARCHS[sdk=iphonesimulator*]' => 'x86_64' }
+  s.user_target_xcconfig = { 'EXCLUDED_ARCHS[sdk=iphonesimulator*]' => 'x86_64' }
 end
