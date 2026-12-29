@@ -6,7 +6,7 @@ Performance monitoring for React Native: CPU, FPS, memory, network, crashes, jan
 
 - React Native 0.73 or later with the New Architecture enabled
 - Android: `minSdk` 24
-- iOS: 14.0
+- iOS: 14.0; the simulator needs a Mac with Apple silicon
 
 ## Install
 
@@ -15,7 +15,7 @@ npm install react-native-konitor
 cd ios && pod install
 ```
 
-On Android the Konitor libraries come from Maven Central, which React Native projects already use. Nothing needs to be registered by hand.
+On Android the Konitor libraries come from Maven Central, which React Native projects already use. On iOS the native framework is part of the package. Nothing needs to be registered by hand.
 
 ## Use
 

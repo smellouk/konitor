@@ -1,0 +1,88 @@
+# Builds the XCFramework of a Konitor release (tag konitor-v*), attaches it to the GitHub release,
+# and publishes the Swift package that downloads it from there.
+#
+# Swift Package Manager reads versions from plain tags such as 1.0.0, and the manifest needs the
+# checksum of the finished zip. So that tag is created here, after the build, on a commit that
+# adds Package.swift to the release.
+# Called by release-please.yml; run it by hand to retry a release.
+name: Publish Swift package
+
+on:
+  workflow_call:
+    inputs:
+      tag:
+        description: Release tag, for example konitor-v1.0.0
+        type: string
+        required: true
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Release tag, for example konitor-v1.0.0
+        type: string
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  publish:
+    name: XCFramework and Swift package
+    runs-on: macos-latest
+    timeout-minutes: 90
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.tag }}
+
+      - name: Check that the tag matches VERSION_NAME
+        env:
+          TAG: ${{ inputs.tag }}
+        run: |
+          version=$(sed -n 's/^VERSION_NAME=//p' gradle.properties)
+          if [ "$TAG" != "konitor-v$version" ]; then
+            echo "::error::Tag $TAG does not match VERSION_NAME $version"
+            exit 1
+          fi
+          # A new build has another checksum, which would break the published package.
+          if [ -n "$(git ls-remote --tags origin "refs/tags/$version")" ]; then
+            echo "::error::The Swift package $version is already published"
+            exit 1
+          fi
+          echo "VERSION=$version" >> "$GITHUB_ENV"
+
+      - name: Configure JDK
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v5
+
+      - name: Build XCFramework
+        run: ./gradlew :libs:apple-sdk:assembleKonitorReleaseXCFramework --no-configuration-cache
+
+      - name: Package it
+        run: .github/scripts/package-xcframework.sh "$VERSION" "$RUNNER_TEMP/apple"
+
+      - name: Check the Swift package
+        run: .github/scripts/check-swift-package.sh "$RUNNER_TEMP/apple"
+
+      - name: Attach the XCFramework to the GitHub release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ inputs.tag }}
+        run: gh release upload "$TAG" "$RUNNER_TEMP/apple/Konitor.xcframework.zip" --clobber
+
+      - name: Tag the Swift package
+        run: |
+          cp "$RUNNER_TEMP/apple/Package.swift" Package.swift
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add Package.swift
+          git commit -m "chore(build): add the swift package manifest for $VERSION"
+          git tag "$VERSION"
+          git push origin "refs/tags/$VERSION"

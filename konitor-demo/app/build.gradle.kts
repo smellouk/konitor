@@ -37,14 +37,14 @@ dependencies {
     implementation(libs.androidx.appcompat)
     implementation(libs.material)
 
-    implementation("com.smellouk.konitor:engine:$konitorVersion")
+    implementation("io.github.smellouk.konitor:engine:$konitorVersion")
     listOf("cpu", "fps", "memory", "network", "issues", "jank", "gc", "thermal").forEach { name ->
-        implementation("com.smellouk.konitor:$name-module:$konitorVersion")
+        implementation("io.github.smellouk.konitor:$name-module:$konitorVersion")
     }
 
     // The overlay attaches itself through a ContentProvider in debuggable builds. Konitor has no
     // publishing setup for this artifact, so it is available from local source only.
     if (gradle.extra["useLocalKonitor"] as Boolean) {
-        debugImplementation("com.smellouk.konitor:ui:$konitorVersion")
+        debugImplementation("io.github.smellouk.konitor:ui:$konitorVersion")
     }
 }

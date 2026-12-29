@@ -1,6 +1,6 @@
 # Keeps a release pull request open, built from the Conventional Commits on main. Merging that
 # pull request creates the tags and GitHub releases, and then this workflow publishes:
-#   v*                        Maven Central, GitHub Packages, CocoaPods
+#   konitor-v*                Maven Central, GitHub Packages, Swift package
 #   react-native-konitor-v*   npm
 #   konitor_flutter-v*        pub.dev
 #
@@ -91,25 +91,25 @@ jobs:
       tag: ${{ needs.release-please.outputs.konitor_tag }}
     secrets: inherit
 
-  cocoapods:
-    name: CocoaPods
+  apple:
+    name: Swift package
     needs: release-please
     if: needs.release-please.outputs.konitor_created
     permissions:
       contents: write
-    uses: ./.github/workflows/publish-cocoapods.yml
+    uses: ./.github/workflows/publish-apple.yml
     with:
       tag: ${{ needs.release-please.outputs.konitor_tag }}
     secrets: inherit
 
-  # The npm and pub.dev packages depend on the Kotlin and CocoaPods artifacts of the same
+  # The npm and pub.dev packages use the Maven artifacts and contain the XCFramework of the same
   # release, so they wait for those. When only a wrapper is released, those jobs are skipped.
   npm:
     name: npm
-    needs: [release-please, kotlin, cocoapods]
+    needs: [release-please, kotlin, apple]
     if: >-
       !cancelled() && needs.release-please.outputs.rn_created
-      && needs.kotlin.result != 'failure' && needs.cocoapods.result != 'failure'
+      && needs.kotlin.result != 'failure' && needs.apple.result != 'failure'
     permissions:
       contents: read
       id-token: write
@@ -122,10 +122,10 @@ jobs:
   # instead of called.
   flutter:
     name: pub.dev
-    needs: [release-please, kotlin, cocoapods]
+    needs: [release-please, kotlin, apple]
     if: >-
       !cancelled() && needs.release-please.outputs.flutter_created
-      && needs.kotlin.result != 'failure' && needs.cocoapods.result != 'failure'
+      && needs.kotlin.result != 'failure' && needs.apple.result != 'failure'
     runs-on: ubuntu-latest
     permissions:
       actions: write

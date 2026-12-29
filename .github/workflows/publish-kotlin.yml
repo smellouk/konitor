@@ -1,4 +1,4 @@
-# Publishes the Kotlin artifacts of a root release (tag v*) to Maven Central and GitHub Packages.
+# Publishes the Kotlin artifacts of a root release (tag konitor-v*) to Maven Central and GitHub Packages.
 # Called by release-please.yml; run it by hand to retry a release.
 name: Publish Kotlin
 
@@ -6,13 +6,13 @@ on:
   workflow_call:
     inputs:
       tag:
-        description: Release tag, for example v1.0.0
+        description: Release tag, for example konitor-v1.0.0
         type: string
         required: true
   workflow_dispatch:
     inputs:
       tag:
-        description: Release tag, for example v1.0.0
+        description: Release tag, for example konitor-v1.0.0
         type: string
         required: true
 
@@ -53,7 +53,7 @@ jobs:
           TAG: ${{ inputs.tag }}
         run: |
           version=$(sed -n 's/^VERSION_NAME=//p' gradle.properties)
-          if [ "$TAG" != "v$version" ]; then
+          if [ "$TAG" != "konitor-v$version" ]; then
             echo "::error::Tag $TAG does not match VERSION_NAME $version"
             exit 1
           fi
@@ -98,7 +98,7 @@ jobs:
           TAG: ${{ inputs.tag }}
         run: |
           version=$(sed -n 's/^VERSION_NAME=//p' gradle.properties)
-          if [ "$TAG" != "v$version" ]; then
+          if [ "$TAG" != "konitor-v$version" ]; then
             echo "::error::Tag $TAG does not match VERSION_NAME $version"
             exit 1
           fi

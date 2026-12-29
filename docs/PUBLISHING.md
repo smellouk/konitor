@@ -4,8 +4,8 @@ Merging the release pull request publishes everything. Before the first release,
 
 | Package | Where | Tag | Version comes from |
 |---|---|---|---|
-| Kotlin libraries, `com.smellouk.konitor:*` | Maven Central, GitHub Packages | `v1.0.0` | `VERSION_NAME` in `gradle.properties` |
-| `Konitor` (XCFramework) | CocoaPods, GitHub release | `v1.0.0` | `Konitor.podspec` |
+| Kotlin libraries, `io.github.smellouk.konitor:*` | Maven Central, GitHub Packages | `konitor-v1.0.0` | `VERSION_NAME` in `gradle.properties` |
+| `Konitor` for iOS (XCFramework) | Swift Package Manager, GitHub release | `1.0.0` | `VERSION_NAME` in `gradle.properties` |
 | `react-native-konitor` | npm | `react-native-konitor-v0.1.0` | `libs/ui/rn/package.json` |
 | `konitor_flutter` | pub.dev | `konitor_flutter-v0.1.0` | `libs/ui/flutter/pubspec.yaml` |
 
@@ -13,13 +13,17 @@ Merging the release pull request publishes everything. Before the first release,
 
 1. Commits land on `main`. `feat` and `fix` commits cause a release; `chore`, `docs`, `test`, and `refactor` do not.
 2. [Release Please](https://github.com/googleapis/release-please) keeps a release pull request open with the next versions and changelogs. Do not edit versions by hand.
-3. Merging that pull request creates the tags and GitHub releases, then publishes in this order: Maven Central and CocoaPods first, npm and pub.dev after them.
+3. Merging that pull request creates the tags and GitHub releases, then publishes in this order: Maven Central and the Swift package first, npm and pub.dev after them.
 
 A commit counts for the package whose folder it changes. Commits that only touch `libs/ui/rn`, `libs/ui/flutter`, or the demos do not release the Kotlin libraries.
 
+### The Swift package
+
+Swift Package Manager reads versions from plain tags such as `1.0.0`, and `Package.swift` must contain the checksum of the finished XCFramework zip. The "Publish Swift package" workflow therefore builds the zip, attaches it to the release `konitor-v1.0.0`, and only then creates the tag `1.0.0`, on an extra commit that adds `Package.swift`. That file is not on `main`. Never create, move, or delete a plain version tag by hand.
+
 ### The Konitor version inside the React Native and Flutter packages
 
-Both packages contain a thin bridge and download the Konitor libraries when an app is built: from Maven Central on Android, from CocoaPods on iOS. The version they ask for is written in their `android/build.gradle` and podspec, on the lines marked `x-release-please-version`. A Kotlin release updates those lines, but does not release the two packages. To ship a new Konitor version to React Native and Flutter users, merge a `fix(ui)` or `feat(ui)` commit that touches `libs/ui/rn` and `libs/ui/flutter`.
+Both packages contain a thin bridge. On Android, an app downloads the Konitor libraries from Maven Central when it is built. For iOS, the XCFramework is inside the package: the publish workflow downloads it from the GitHub release with `.github/scripts/fetch-xcframework.sh`. Both platforms use the version in the package's `android/build.gradle`, on the line marked `x-release-please-version`. A Kotlin release updates that line, but does not release the two packages. To ship a new Konitor version to React Native and Flutter users, merge a `fix(ui)` or `feat(ui)` commit that touches `libs/ui/rn` and `libs/ui/flutter`.
 
 ## One-time setup
 
@@ -35,7 +39,7 @@ Add the secrets below under Settings > Secrets and variables > Actions.
 
 ### 2. Maven Central
 
-1. Sign in to [central.sonatype.com](https://central.sonatype.com) and register the namespace `com.smellouk`. Sonatype asks for a DNS record on `smellouk.com` as proof.
+1. Sign in to [central.sonatype.com](https://central.sonatype.com) and choose GitHub, as the user `smellouk`. That verifies the namespace `io.github.smellouk` automatically, and `io.github.smellouk.konitor` belongs to it. Check that it is listed under Namespaces.
 2. Generate a user token. Save it as `SONATYPE_USERNAME` and `SONATYPE_PASSWORD`.
 3. Create a GPG key and publish its public half:
 
@@ -48,25 +52,16 @@ Add the secrets below under Settings > Secrets and variables > Actions.
 
 4. Save the output of the last command as `SIGNING_KEY`, the 8-character key ID as `SIGNING_KEY_ID`, and the passphrase as `SIGNING_PASSWORD`.
 
-### 3. CocoaPods
-
-```bash
-pod trunk register <email> '<name>'
-grep -A2 trunk.cocoapods.org ~/.netrc
-```
-
-Confirm the email, then save the password from `~/.netrc` as `COCOAPODS_TRUNK_TOKEN`.
-
-### 4. npm
+### 3. npm
 
 Create a granular access token on [npmjs.com](https://www.npmjs.com) that may publish packages and bypass two-factor authentication. Save it as `NPM_TOKEN`. These tokens expire, so note the date.
 
-### 5. pub.dev
+### 4. pub.dev
 
 pub.dev accepts automated uploads only for a package that already exists, so the first version is uploaded by hand:
 
 1. Merge the release pull request. The "Publish Flutter" workflow fails this first time.
-2. When the Kotlin and CocoaPods jobs have finished, upload from the tag:
+2. When the Kotlin and Swift package jobs have finished, upload from the tag:
 
    ```bash
    git fetch --tags && git switch --detach konitor_flutter-v0.1.0
@@ -87,21 +82,27 @@ None of these commands upload anything.
 ./gradlew publishAllPublicationsToLocalMavenRepository --no-configuration-cache
 .github/scripts/check-maven-packages.sh build/maven
 
+# iOS: packages the XCFramework, then builds an app with the Swift package (macOS)
+./gradlew :libs:apple-sdk:assembleKonitorReleaseXCFramework --no-configuration-cache
+.github/scripts/package-xcframework.sh 0.0.0 /tmp/konitor_apple
+.github/scripts/check-swift-package.sh /tmp/konitor_apple
+
 # React Native: lists the files that would be uploaded
 (cd libs/ui/rn && npm pack --dry-run)
 
 # Flutter: validates the staged package
-.github/scripts/stage-flutter-package.sh /tmp/konitor_flutter
+.github/scripts/stage-flutter-package.sh /tmp/konitor_flutter --without-framework
 (cd /tmp/konitor_flutter && flutter pub publish --dry-run)
 ```
 
 The Flutter check warns that the changelog does not mention the version until Release Please adds the entry. You can ignore that warning.
 
-The checks on each pull request run all three.
+Before the first release there is no XCFramework to download, so the React Native and Flutter checks run without it. The checks on each pull request run all of these.
 
 ## When something fails
 
 - **A secret is missing.** The job stops before it builds and names the secret. Add it, then choose "Re-run failed jobs".
 - **One publish job failed.** Choose "Re-run failed jobs" on the Release Please run. Jobs that succeeded are not repeated.
-- **Run one workflow again.** Start "Publish Kotlin", "Publish CocoaPods", or "Publish npm" from the Actions tab and enter the tag. For "Publish Flutter", select the tag in the branch menu.
+- **Run one workflow again.** Start "Publish Kotlin", "Publish Swift package", or "Publish npm" from the Actions tab and enter the tag. For "Publish Flutter", select the tag in the branch menu.
+- **"The Swift package is already published".** The tag `1.0.0` exists, so that release is complete. Building it again would change the checksum and break it for its users.
 - **A version is broken.** It cannot be replaced. Merge a fix and release the next version.

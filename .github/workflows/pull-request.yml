@@ -1,6 +1,6 @@
 # Checks every pull request and every push to main.
 #   kotlin:       detekt, Android lint, JVM and Android unit tests, debug builds (Linux)
-#   apple:        macOS, iOS and tvOS simulator tests, XCFramework, tvOS demo (macOS)
+#   apple:        macOS, iOS and tvOS simulator tests, Swift package, tvOS demo (macOS)
 #   packages:     publishes every Maven artifact to a local folder, without credentials (macOS)
 #   react-native: type check, lint and tests of the npm package and its demo
 #   flutter:      analysis and tests of the plugin and its demo
@@ -99,6 +99,11 @@ jobs:
 
       - name: Build XCFramework
         run: ./gradlew :libs:apple-sdk:assembleKonitorReleaseXCFramework --no-configuration-cache
+
+      - name: Check the Swift package
+        run: |
+          .github/scripts/package-xcframework.sh 0.0.0 "$RUNNER_TEMP/apple"
+          .github/scripts/check-swift-package.sh "$RUNNER_TEMP/apple"
 
       - name: Build the tvOS demo
         run: ./gradlew :demos:tvos:assembleTvosSimulatorApp
@@ -222,7 +227,7 @@ jobs:
 
       - name: Validate the package for pub.dev
         run: |
-          .github/scripts/stage-flutter-package.sh "$RUNNER_TEMP/konitor_flutter"
+          .github/scripts/stage-flutter-package.sh "$RUNNER_TEMP/konitor_flutter" --without-framework
           cd "$RUNNER_TEMP/konitor_flutter"
           # Release Please adds the changelog entry later, and pub.dev warns while it is missing.
           version=$(sed -n 's/^version: *//p' pubspec.yaml)

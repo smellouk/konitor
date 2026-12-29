@@ -6,7 +6,7 @@
 # Usage: check-maven-packages.sh <repository folder>
 set -euo pipefail
 
-group_dir="$1/com/smellouk/konitor"
+group_dir="$1/io/github/smellouk/konitor"
 failed=0
 
 fail() {
@@ -37,7 +37,7 @@ count=0
 while IFS= read -r pom; do
   count=$((count + 1))
   for id in $(konitor_dependencies "$pom"); do
-    if [ "${id%%:*}" != "com.smellouk.konitor" ] || [ ! -d "$group_dir/${id#*:}" ]; then
+    if [ "${id%%:*}" != "io.github.smellouk.konitor" ] || [ ! -d "$group_dir/${id#*:}" ]; then
       fail "$(basename "$pom") depends on $id, which was not published"
     fi
   done

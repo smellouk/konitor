@@ -3,6 +3,8 @@ android/build/
 android/.cxx/
 ios/build/
 ios/Pods/
+# Added when the package is published
+ios/Konitor.xcframework/
 ios/*.xcworkspace/xcuserdata/
 
 # Codegen-generated

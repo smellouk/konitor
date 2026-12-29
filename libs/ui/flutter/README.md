@@ -14,7 +14,13 @@ Performance monitoring for Flutter on Android and iOS: CPU, FPS, memory, network
 flutter pub add konitor_flutter
 ```
 
-On Android the Konitor libraries come from Maven Central, which Flutter projects already use. On iOS, `pod install` downloads the native framework.
+On Android the Konitor libraries come from Maven Central, which Flutter projects already use. On iOS the native framework is part of the package.
+
+The iOS simulator needs a Mac with Apple silicon. `flutter run` works as usual there, but `flutter build ios --simulator` also builds for Intel and fails with "Module 'konitor_flutter' not found". To leave Intel out, add this line at the end of `ios/Flutter/Debug.xcconfig`:
+
+```
+EXCLUDED_ARCHS[sdk=iphonesimulator*]=i386 x86_64
+```
 
 ## Use
 

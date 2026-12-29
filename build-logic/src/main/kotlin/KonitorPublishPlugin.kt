@@ -9,7 +9,7 @@ import org.gradle.kotlin.dsl.configure
  *
  * Applied as: id("konitor.publish") in publishing modules' plugins{} block.
  *
- * Coordinates are `com.smellouk.konitor:<artifact>:<VERSION_NAME>`. For multiplatform modules
+ * Coordinates are `io.github.smellouk.konitor:<artifact>:<VERSION_NAME>`. For multiplatform modules
  * the per-target suffix is kept (`cpu-module`, `cpu-module-jvm`, `cpu-module-android`, ...), so
  * targets never overwrite each other. The version comes from VERSION_NAME in the root
  * gradle.properties, which Release Please bumps.
@@ -108,7 +108,7 @@ class KonitorPublishPlugin : Plugin<Project> {
     }
 
     private companion object {
-        const val GROUP = "com.smellouk.konitor"
+        const val GROUP = "io.github.smellouk.konitor"
         const val REPOSITORY_URL = "https://github.com/smellouk/konitor"
     }
 }

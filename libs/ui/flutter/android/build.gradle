@@ -49,16 +49,16 @@ dependencies {
         debugImplementation project(':libs:ui:kmm')
     } else {
         def v = "1.0.0" // x-release-please-version
-        implementation "com.smellouk.konitor:engine:$v"
-        implementation "com.smellouk.konitor:cpu-module:$v"
-        implementation "com.smellouk.konitor:fps-module:$v"
-        implementation "com.smellouk.konitor:memory-module:$v"
-        implementation "com.smellouk.konitor:network-module:$v"
-        implementation "com.smellouk.konitor:issues-module:$v"
-        implementation "com.smellouk.konitor:jank-module:$v"
-        implementation "com.smellouk.konitor:gc-module:$v"
-        implementation "com.smellouk.konitor:thermal-module:$v"
-        implementation "com.smellouk.konitor:gpu-module:$v"
-        debugImplementation "com.smellouk.konitor:ui:$v"
+        implementation "io.github.smellouk.konitor:engine:$v"
+        implementation "io.github.smellouk.konitor:cpu-module:$v"
+        implementation "io.github.smellouk.konitor:fps-module:$v"
+        implementation "io.github.smellouk.konitor:memory-module:$v"
+        implementation "io.github.smellouk.konitor:network-module:$v"
+        implementation "io.github.smellouk.konitor:issues-module:$v"
+        implementation "io.github.smellouk.konitor:jank-module:$v"
+        implementation "io.github.smellouk.konitor:gc-module:$v"
+        implementation "io.github.smellouk.konitor:thermal-module:$v"
+        implementation "io.github.smellouk.konitor:gpu-module:$v"
+        debugImplementation "io.github.smellouk.konitor:ui:$v"
     }
 }

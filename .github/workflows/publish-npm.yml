@@ -63,6 +63,9 @@ jobs:
             exit 1
           fi
 
+      - name: Add the iOS framework
+        run: .github/scripts/fetch-xcframework.sh libs/ui/rn
+
       # The package ships its TypeScript sources, so there is nothing to install or build.
       - name: Publish to npm
         working-directory: libs/ui/rn

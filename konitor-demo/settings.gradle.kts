@@ -43,17 +43,17 @@ if (useLocalKonitor) {
     // ("cpu-module"), so every artifact is mapped explicitly.
     includeBuild(konitorDir) {
         dependencySubstitution {
-            substitute(module("com.smellouk.konitor:api")).using(project(":libs:api"))
-            substitute(module("com.smellouk.konitor:engine")).using(project(":libs:engine"))
-            substitute(module("com.smellouk.konitor:cpu-module")).using(project(":libs:modules:cpu"))
-            substitute(module("com.smellouk.konitor:fps-module")).using(project(":libs:modules:fps"))
-            substitute(module("com.smellouk.konitor:memory-module")).using(project(":libs:modules:memory"))
-            substitute(module("com.smellouk.konitor:network-module")).using(project(":libs:modules:network"))
-            substitute(module("com.smellouk.konitor:issues-module")).using(project(":libs:modules:issues"))
-            substitute(module("com.smellouk.konitor:jank-module")).using(project(":libs:modules:jank"))
-            substitute(module("com.smellouk.konitor:gc-module")).using(project(":libs:modules:gc"))
-            substitute(module("com.smellouk.konitor:thermal-module")).using(project(":libs:modules:thermal"))
-            substitute(module("com.smellouk.konitor:ui")).using(project(":libs:ui:kmm"))
+            substitute(module("io.github.smellouk.konitor:api")).using(project(":libs:api"))
+            substitute(module("io.github.smellouk.konitor:engine")).using(project(":libs:engine"))
+            substitute(module("io.github.smellouk.konitor:cpu-module")).using(project(":libs:modules:cpu"))
+            substitute(module("io.github.smellouk.konitor:fps-module")).using(project(":libs:modules:fps"))
+            substitute(module("io.github.smellouk.konitor:memory-module")).using(project(":libs:modules:memory"))
+            substitute(module("io.github.smellouk.konitor:network-module")).using(project(":libs:modules:network"))
+            substitute(module("io.github.smellouk.konitor:issues-module")).using(project(":libs:modules:issues"))
+            substitute(module("io.github.smellouk.konitor:jank-module")).using(project(":libs:modules:jank"))
+            substitute(module("io.github.smellouk.konitor:gc-module")).using(project(":libs:modules:gc"))
+            substitute(module("io.github.smellouk.konitor:thermal-module")).using(project(":libs:modules:thermal"))
+            substitute(module("io.github.smellouk.konitor:ui")).using(project(":libs:ui:kmm"))
         }
     }
 }

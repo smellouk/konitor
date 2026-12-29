@@ -6,7 +6,7 @@ import com.smellouk.konitor.ui.KonitorUi
 
 /**
  * The overlay in debug builds. The release source set has an empty version, because
- * `com.smellouk.konitor:ui` is a debug-only dependency.
+ * `io.github.smellouk.konitor:ui` is a debug-only dependency.
  */
 internal object KonitorOverlay {
     // The overlay requires the main thread.

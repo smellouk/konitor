@@ -4,7 +4,6 @@ require 'yaml'
 ios_dir = File.dirname(File.realpath(__FILE__))
 pubspec = YAML.load_file(File.join(ios_dir, '../pubspec.yaml'))
 in_monorepo = File.exist?(File.join(ios_dir, '../../../apple-sdk/build.gradle.kts'))
-konitor_version = '1.0.0' # x-release-please-version
 
 Pod::Spec.new do |s|
   s.name             = 'konitor_flutter'
@@ -30,11 +29,11 @@ Pod::Spec.new do |s|
   s.pod_target_xcconfig = { 'EXCLUDED_ARCHS[sdk=iphonesimulator*]' => 'x86_64' }
   s.user_target_xcconfig = { 'EXCLUDED_ARCHS[sdk=iphonesimulator*]' => 'x86_64' }
 
-  if in_monorepo
-    # Symlink at ios/Konitor.xcframework → ../../../apple-sdk/build/XCFrameworks/release/Konitor.xcframework
-    # Using a local symlink keeps the path simple and avoids CocoaPods' absolute-path rejection.
-    s.vendored_frameworks = 'Konitor.xcframework'
+  # In the monorepo this is a symlink to the output of the Gradle build below. The published
+  # package has the real framework (.github/scripts/fetch-xcframework.sh).
+  s.vendored_frameworks = 'Konitor.xcframework'
 
+  if in_monorepo
     # Build XCFramework before this pod compiles.
     # When consumed from demos/flutter/ios/Pods, PODS_ROOT/../../../.. = repo root
     s.script_phases = [{
@@ -48,7 +47,5 @@ Pod::Spec.new do |s|
       :execution_position => :before_compile,
       :output_files       => ['$(PODS_ROOT)/../../../../libs/apple-sdk/build/XCFrameworks/release/Konitor.xcframework/Info.plist']
     }]
-  else
-    s.dependency 'Konitor', konitor_version
   end
 end

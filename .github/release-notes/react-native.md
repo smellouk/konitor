@@ -14,7 +14,7 @@ yarn add react-native-konitor@{{version}}
 
 ### iOS (CocoaPods)
 
-Run `pod install` from your `ios/` directory after installing the package. This downloads the native Konitor framework.
+Run `pod install` from your `ios/` directory after installing the package. The native Konitor framework is part of the package.
 
 ### Android
 

@@ -9,7 +9,6 @@
       "release-type": "simple",
       "package-name": "konitor",
       "component": "konitor",
-      "include-component-in-tag": false,
       "changelog-path": "CHANGELOG.md",
       "extra-files": [
         {
@@ -18,23 +17,11 @@
         },
         {
           "type": "generic",
-          "path": "Konitor.podspec"
-        },
-        {
-          "type": "generic",
           "path": "libs/ui/rn/android/build.gradle"
         },
         {
           "type": "generic",
-          "path": "libs/ui/rn/react-native-konitor.podspec"
-        },
-        {
-          "type": "generic",
           "path": "libs/ui/flutter/android/build.gradle"
-        },
-        {
-          "type": "generic",
-          "path": "libs/ui/flutter/ios/konitor_flutter.podspec"
         }
       ],
       "initial-version": "1.0.0",

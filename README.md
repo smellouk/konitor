@@ -8,7 +8,7 @@
 **See how your app performs while you use it.** Konitor is a Kotlin Multiplatform library that reports CPU, GPU, FPS, memory, network, jank, garbage collection, thermal state, and issues such as ANRs and crashes, all through one listener API.
 
 > [!NOTE]
-> Konitor has not been published to Maven Central, npm, or pub.dev yet. For now, [build it from source](#try-it-from-source). The coordinates in this README are the planned ones.
+> Konitor has not been published yet, neither to Maven Central, npm, and pub.dev nor as a Swift package. For now, [build it from source](#try-it-from-source). The coordinates in this README are the planned ones.
 
 <p align="center">
   <img src="screenshots/overlay.gif" width="240" alt="The Konitor chip expanding into the full panel on Android"/>
@@ -48,10 +48,10 @@ There is a demo for every platform in [`demos/`](demos): Android, iOS, tvOS, mac
 ```kotlin
 // build.gradle.kts
 dependencies {
-    implementation(platform("com.smellouk.konitor:bom:$konitorVersion"))
-    implementation("com.smellouk.konitor:engine")
-    implementation("com.smellouk.konitor:cpu-module")
-    implementation("com.smellouk.konitor:fps-module")
+    implementation(platform("io.github.smellouk.konitor:bom:$konitorVersion"))
+    implementation("io.github.smellouk.konitor:engine")
+    implementation("io.github.smellouk.konitor:cpu-module")
+    implementation("io.github.smellouk.konitor:fps-module")
 }
 ```
 
@@ -138,18 +138,18 @@ A small chip floats over your app. Tap it for live values and tap again for the 
 **Android.** Add the dependency. The overlay starts by itself in debug builds and stays off in release builds.
 
 ```kotlin
-debugImplementation("com.smellouk.konitor:ui-android:$konitorVersion")
+debugImplementation("io.github.smellouk.konitor:ui-android:$konitorVersion")
 ```
 
-**iOS.** Attach it once at launch.
+**iOS.** Add `https://github.com/smellouk/konitor` as a package dependency in Xcode, then attach the overlay once at launch. The package contains the engine, the overlay, and the CPU, FPS, memory, network, and issues modules.
 
 ```swift
-import KonitorUi
+import Konitor
 
 KonitorUi.shared.attach()   // in application(_:didFinishLaunchingWithOptions:)
 ```
 
-**tvOS.** Add `com.smellouk.konitor:ui` to your Kotlin code and attach the overlay once your window is visible. The chip only shows values and never takes focus from your app.
+**tvOS.** Add `io.github.smellouk.konitor:ui` to your Kotlin code and attach the overlay once your window is visible. The chip only shows values and never takes focus from your app.
 
 ```kotlin
 KonitorUi.attach()

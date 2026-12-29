@@ -10,6 +10,7 @@
     "android/build.gradle",
     "android/src/",
     "ios/*.{h,m,mm}",
+    "ios/Konitor.xcframework/",
     "react-native-konitor.podspec",
     "CHANGELOG.md"
   ],
@@ -17,7 +18,8 @@
   "ios": "./ios/KonitorTurboModule.h",
   "scripts": {
     "test": "jest --no-coverage",
-    "tsc": "tsc --noEmit"
+    "tsc": "tsc --noEmit",
+    "prepublishOnly": "test -f ios/Konitor.xcframework/Info.plist"
   },
   "keywords": ["react-native", "performance", "monitoring", "konitor", "turbomodule"],
   "author": "smellouk <s.mellouk@live.com>",

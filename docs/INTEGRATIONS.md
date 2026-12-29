@@ -18,7 +18,7 @@ Attach an integration with `addIntegration`, before or after you install modules
 ## Sentry
 
 ```kotlin
-implementation("com.smellouk.konitor:sentry-integration:$konitorVersion")
+implementation("io.github.smellouk.konitor:sentry-integration:$konitorVersion")
 ```
 
 ```kotlin
@@ -45,7 +45,7 @@ Konitor.apply {
 ## Firebase Crashlytics
 
 ```kotlin
-implementation("com.smellouk.konitor:firebase-integration:$konitorVersion")
+implementation("io.github.smellouk.konitor:firebase-integration:$konitorVersion")
 ```
 
 ```kotlin
@@ -71,7 +71,7 @@ CPU, memory, and FPS are not forwarded, because Crashlytics tracks errors rather
 Sends data over OTLP/HTTP, which Grafana, Datadog, New Relic, Honeycomb, and others accept. On Android it needs API 26, or [core library desugaring](https://developer.android.com/studio/write/java8-support#library-desugaring) on older versions.
 
 ```kotlin
-implementation("com.smellouk.konitor:opentelemetry-integration:$konitorVersion")
+implementation("io.github.smellouk.konitor:opentelemetry-integration:$konitorVersion")
 ```
 
 ```kotlin

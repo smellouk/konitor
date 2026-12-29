@@ -34,7 +34,7 @@ Prefer the fast JVM path (`jvmTest`) for iterative development — it runs in se
 
 **Note:** Common Gradle commands (`jvmTest`, `test`, `detekt`) are pre-approved in `.claude/settings.json` — Claude Code will not prompt for these. See `.claude/skills/konitor-check/SKILL.md` for the full approved command list. Device-requiring tasks like `connectedAndroidTest` are deliberately excluded.
 
-**Module path prefix:** All library Gradle projects live under `:libs:` (e.g., `:libs:modules:cpu`, `:libs:api`, `:libs:engine`). The top-level directory is `libs/`. Maven artifact coordinates remain `com.smellouk.konitor:*` — unchanged for library consumers.
+**Module path prefix:** All library Gradle projects live under `:libs:` (e.g., `:libs:modules:cpu`, `:libs:api`, `:libs:engine`). The top-level directory is `libs/`. Maven coordinates are `io.github.smellouk.konitor:*`, while Kotlin packages and Android namespaces stay `com.smellouk.konitor`.
 
 **Detekt** runs with `autoCorrect: true` — it auto-fixes formatting violations on check. The config lives in `quality/code/detekt.yml`. Forbidden patterns include `TODO:`, `FIXME:`, `println(` in production code, and re-throwing caught exceptions.
 

@@ -15,7 +15,6 @@ require 'json'
 package_dir = File.dirname(File.realpath(__FILE__))
 package = JSON.parse(File.read(File.join(package_dir, 'package.json')))
 in_monorepo = File.exist?(File.join(package_dir, '../../apple-sdk/build.gradle.kts'))
-konitor_version = '1.0.0' # x-release-please-version
 
 Pod::Spec.new do |s|
   s.name         = 'react-native-konitor'
@@ -36,6 +35,11 @@ Pod::Spec.new do |s|
   s.source       = { :path => '.' }
 
   s.source_files = 'ios/*.{h,m,mm}'
+
+  # The Konitor framework has arm64 slices only, so leave out x86_64 for the simulator. This comes
+  # before install_modules_dependencies, which adds its own settings to these.
+  s.pod_target_xcconfig = { 'EXCLUDED_ARCHS[sdk=iphonesimulator*]' => 'x86_64' }
+  s.user_target_xcconfig = { 'EXCLUDED_ARCHS[sdk=iphonesimulator*]' => 'x86_64' }
 
   # New Architecture dependency macro — replaces the legacy React-Core dependency.
   # Provided by react-native >= 0.73 (CONTEXT.md D-04 minimum RN version).
@@ -65,6 +69,7 @@ Pod::Spec.new do |s|
       :output_files       => ['$(PODS_ROOT)/../../../../libs/apple-sdk/build/XCFrameworks/release/Konitor.xcframework/Info.plist']
     }]
   else
-    s.ios.dependency 'Konitor', konitor_version
+    # Added when the package is published (.github/scripts/fetch-xcframework.sh).
+    s.ios.vendored_frameworks = 'ios/Konitor.xcframework'
   end
 end
