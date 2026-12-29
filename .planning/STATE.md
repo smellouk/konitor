@@ -2,21 +2,21 @@
 gsd_state_version: 1.0
 milestone: v1.0
 milestone_name: milestone
-status: planning
-stopped_at: phase 26 planned (2026-05-03)
-last_updated: "2026-05-03T00:00:00Z"
+status: verifying
+stopped_at: phase 27 verified on Android (2026-12-29)
+last_updated: "2026-12-29T00:00:00Z"
 progress:
-  total_phases: 26
-  completed_phases: 24
-  total_plans: 138
-  completed_plans: 132
-  percent: 96
+  total_phases: 27
+  completed_phases: 25
+  total_plans: 143
+  completed_plans: 141
+  percent: 99
 ---
 
 # GSD State
 
-**Date:** 2026-05-03
-**Status:** Phase 26 Ready to Execute — flutter support package and demo (6 plans, 3 waves)
+**Date:** 2026-12-29
+**Status:** All phases implemented; human checks open for 17-05, 26-06, and iOS notifications
 
 ---
 
@@ -24,15 +24,15 @@ progress:
 
 | Field | Value |
 |-------|-------|
-| Branch | phase/25-kamper-to-konitor-rename |
+| Branch | phase/27-finish-and-bugfixes |
 | Milestone | v1.0 |
-| Current Phase | — (all phases complete) |
-| Last Completed Phase | 25 — rename Kamper → Konitor |
-| Phases Completed | 01–16, 18–25 |
-| Phases Remaining | 17 (pending/skipped — Medium Articles) |
-| Completion | 24 / 25 phases |
+| Current Phase | — (human checks only) |
+| Last Completed Phase | 27 — persisted notifications |
+| Phases Completed | 01–16, 18–25, 27 |
+| Phases Remaining | 17 (author review), 26 (Flutter smoke test) |
+| Completion | 25 / 27 phases |
 
-Progress: [████████████████████████] 132/132 plans (100%)
+Progress: [████████████████████████] 141/143 plans (99%)
 
 ---
 
@@ -51,7 +51,7 @@ Progress: [███████████████████████
 
 ## Milestone v1.0 Delivery
 
-All active phases complete. Phase 17 (Medium Articles) remains at 0/5 — intentionally deferred.
+All phases are implemented. Open: 17-05 (author review and publishing), 26-06 (Flutter smoke test), and an iOS device check of the notification. Nothing has been released yet.
 
 ---
 
@@ -75,10 +75,12 @@ All active phases complete. Phase 17 (Medium Articles) remains at 0/5 — intent
 - Phase 24 added: event logging API with Perfetto UI integration
 - Phase 25 added: rename the library from Kamper to Konitor
 - Phase 26 added: flutter support package and demo
+- Phase 27 added: persisted notifications for Konitor UI tabs
 
 ### Blockers/Concerns
 
-- Phase 17 (Medium Article Series) was skipped — 5 plans exist but no summaries; still pending
+- Phase 17: outlines contain AUTHOR INPUT markers that only the author can fill in
+- `libs/ui/kmm` does not apply `konitor.publish`, so `ui-android` would be missing from a release
 - Phase 25 is a duplicate of Phase 24 — scheduled for cleanup in 24-10
 
 ### Verification Debt (prior phases)
@@ -123,4 +125,4 @@ See: .planning/PROJECT.md (updated 2026-04-28)
 
 ---
 
-*Updated: 2026-05-03 after Phase 25 (Kamper → Konitor rename complete)*
+*Updated: 2026-12-29 after Phase 27*

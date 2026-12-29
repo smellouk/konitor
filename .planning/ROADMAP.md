@@ -294,21 +294,23 @@ Plans:
 - [x] 16-07: End-to-end release dry-run
 
 ### Phase 17: Medium Article Series
-**Goal**: Write and publish Medium article series on Android performance bottlenecks using Kamper
+**Goal**: Write and publish Medium article series on Android performance bottlenecks using Konitor
 **Depends on**: Phase 16
 **Requirements**: DOC-03
 **Success Criteria** (what must be TRUE):
   1. 6 article outlines exist in `.planning/phases/17-…/outlines/` (foundation + cpu + fps-jank + memory-gc + thermal-network-anr + PERF-01 case study) per D-16
-  2. Companion demo app `kamper-demo/` builds and induces every bottleneck on demand per D-09
-  3. SETUP-DEMO-REPO.md provides the runbook to extract `kamper-demo/` to a standalone github.com/smellouk/kamper-demo repo per D-10/D-14
+  2. Companion demo app `konitor-demo/` builds and induces every bottleneck on demand per D-09
+  3. SETUP-DEMO-REPO.md provides the runbook to extract `konitor-demo/` to a standalone github.com/smellouk/konitor-demo repo per D-10/D-14
 **Plans**: 5 plans
 
 Plans:
-- [ ] 17-01-PLAN.md — All 6 article outlines (foundation incl. AI/Vibe Coding arc; cpu /proc/stat; fps+jank; memory+gc; thermal+network+ANR; PERF-01 case study)
-- [ ] 17-02-PLAN.md — kamper-demo Gradle scaffolding + central-install MainActivity (Wave 1, parallel with 17-01)
-- [ ] 17-03-PLAN.md — Real CpuScreen + FpsScreen + MemoryScreen + JankScreen (Wave 2)
-- [ ] 17-04-PLAN.md — Real NetworkScreen + GcScreen + ThermalScreen + IssuesScreen; delete NoopScreens.kt (Wave 3)
+- [x] 17-01-PLAN.md — All 6 article outlines (foundation incl. AI/Vibe Coding arc; cpu /proc/stat; fps+jank; memory+gc; thermal+network+ANR; PERF-01 case study)
+- [x] 17-02-PLAN.md — konitor-demo Gradle scaffolding + central-install MainActivity (Wave 1, parallel with 17-01)
+- [x] 17-03-PLAN.md — Real CpuScreen + FpsScreen + MemoryScreen + JankScreen (Wave 2)
+- [x] 17-04-PLAN.md — Real NetworkScreen + GcScreen + ThermalScreen + IssuesScreen; delete NoopScreens.kt (Wave 3)
 - [ ] 17-05-PLAN.md — README + CONTRIBUTING + CI workflow + SETUP-DEMO-REPO.md + assembleDebug + human verification (Wave 4, includes checkpoint)
+
+Remaining in 17-05: author review of the outlines (`AUTHOR INPUT` markers), extraction to its own repository, and the CI workflow (left out for now).
 
 ### Phase 18: Service Integrations
 **Goal**: Design and implement Kamper integration points for Sentry and similar observability services
@@ -376,7 +378,7 @@ Plans:
 | 14. React Native Package | 7/7 | Complete    | 2026-04-27 |
 | 15. Kamper UI for RN | 3/3 | Complete   | 2026-04-27 |
 | 16. Release Automation | 8/8 | Complete    | 2026-04-28 |
-| 17. Medium Articles | 0/5 | Not started | - |
+| 17. Medium Articles | 4/5 | Awaiting human verification (17-05) | - |
 | 18. Service Integrations | 6/6 | Complete    | 2026-04-28 |
 | 19. Claude-Friendly Repo | 3/3 | Complete    | 2026-04-28 |
 | 20. Open Source Cleanup | 3/3 | Complete    | 2026-04-29 |
@@ -384,9 +386,9 @@ Plans:
 | 22. Manual Demo Testing | 8/8 | Complete    | 2026-05-02 |
 | 23. GPU Module          | 12/12 | Complete  | 2026-05-02 |
 | 24. Log Events (Perfetto) | 10/10 | Complete | 2026-05-03 |
-| 25. Kamper → Konitor Rename | 0/7 | Ready to execute | - |
-| 25. Rename to Konitor    | 0/7 | In progress | - |
-| 26. Flutter Support Package | 0/6 | Ready to execute | - |
+| 25. Kamper → Konitor Rename | 7/7 | Complete | 2026-05-03 |
+| 26. Flutter Support Package | 5/6 | Awaiting human verification (26-06) | - |
+| 27. Persisted Notifications | 5/5 | Complete on Android; iOS not checked on a device | 2026-12-29 |
 
 ### Phase 21: Monorepo structure and clean up (e.g. renaming kamper/ to libs/) is a structural refactor
 
@@ -481,10 +483,22 @@ Plans:
 **Plans:** 6 plans
 
 Plans:
-- [ ] 26-01-PLAN.md — Wave 1: Dart layer (pubspec.yaml, 10 model classes, KonitorConfig, Konitor class with 9 EventChannels, barrel file)
-- [ ] 26-02-PLAN.md — Wave 1 (parallel): Android KonitorFlutterPlugin.kt (FlutterPlugin + MethodCallHandler + ActivityAware, 9 modules + INVALID guards)
-- [ ] 26-03-PLAN.md — Wave 1 (parallel): iOS KonitorFlutterPlugin.swift (4 functional channels + 6 no-ops) + KonitorFlutter.podspec + CHANGELOG.md
-- [ ] 26-04-PLAN.md — Wave 2: Flutter demo app (demos/flutter/ scaffold, pubspec path dep, main.dart with Catppuccin Mocha theme and all metric tabs)
-- [ ] 26-05-PLAN.md — Wave 2 (parallel): Root settings.gradle.kts composite wiring + detekt + test verification
+- [x] 26-01-PLAN.md — Wave 1: Dart layer (pubspec.yaml, 10 model classes, KonitorConfig, Konitor class with 9 EventChannels, barrel file)
+- [x] 26-02-PLAN.md — Wave 1 (parallel): Android KonitorFlutterPlugin.kt (FlutterPlugin + MethodCallHandler + ActivityAware, 9 modules + INVALID guards)
+- [x] 26-03-PLAN.md — Wave 1 (parallel): iOS KonitorFlutterPlugin.swift (4 functional channels + 6 no-ops) + KonitorFlutter.podspec + CHANGELOG.md
+- [x] 26-04-PLAN.md — Wave 2: Flutter demo app (demos/flutter/ scaffold, pubspec path dep, main.dart with Catppuccin Mocha theme and all metric tabs)
+- [x] 26-05-PLAN.md — Wave 2 (parallel): Root settings.gradle.kts composite wiring + detekt + test verification
 - [ ] 26-06-PLAN.md — Wave 3: Human verification checkpoint (Android build + smoke test)
 
+### Phase 27: Persisted notifications for Konitor UI tabs
+
+**Goal:** Mirror the Activity, Events, or Issues tab in a persistent notification on Android and iOS, controlled from the Settings tab.
+**Depends on:** Phase 26
+**Plans:** 5 plans
+
+Plans:
+- [x] 27-01-PLAN.md — Settings fields and NotificationTab
+- [x] 27-02-PLAN.md — Android notification manager
+- [x] 27-03-PLAN.md — iOS notification manager
+- [x] 27-04-PLAN.md — NOTIFICATIONS section in Settings
+- [x] 27-05-PLAN.md — Tests and device checks (Android 13 emulator; iOS still open)
