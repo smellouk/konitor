@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Copies the files of the Flutter plugin that belong on pub.dev to a new folder, and adds the
-# released XCFramework. The monorepo folder only has a link to a local XCFramework, and it also
+# changelog and the released XCFramework. The monorepo folder only has a link to a local XCFramework, and it also
 # holds a composite build of the monorepo.
 # Usage: stage-flutter-package.sh <new folder> [--without-framework]
 # --without-framework is for checks only: that package does not work on iOS.
@@ -22,6 +22,7 @@ git ls-files -z -- . ':!.dart_tool' ':!pubspec.lock' ':!android/settings.gradle'
       mkdir -p "$target/$(dirname "$file")"
       cp "$file" "$target/$file"
     done
+cp ../../../CHANGELOG.md "$target/"
 if [ "${2:-}" != "--without-framework" ]; then
   "$scripts/fetch-xcframework.sh" "$target"
 fi

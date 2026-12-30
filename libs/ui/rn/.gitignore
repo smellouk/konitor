@@ -5,6 +5,7 @@ ios/build/
 ios/Pods/
 # Added when the package is published
 ios/Konitor.xcframework/
+CHANGELOG.md
 ios/*.xcworkspace/xcuserdata/
 
 # Codegen-generated

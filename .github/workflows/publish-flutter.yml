@@ -1,5 +1,5 @@
 # Publishes konitor_flutter to pub.dev. Started by release-please.yml on the tag
-# konitor_flutter-v*. To retry, run it by hand and select that tag, not a branch.
+# konitor-v*. To retry, run it by hand and select that tag, not a branch.
 #
 # There is no secret: pub.dev trusts this repository through OpenID Connect. That needs a
 # one-time setup on pub.dev after the first version was published by hand (docs/PUBLISHING.md).
@@ -23,13 +23,14 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v7
 
-      - name: Check that the tag matches pubspec.yaml
+      # pub.dev only accepts uploads from a run on the tag itself.
+      - name: Check that this runs on a tag that matches every package
         run: |
-          version=$(sed -n 's/^version: *//p' libs/ui/flutter/pubspec.yaml)
-          if [ "$GITHUB_REF" != "refs/tags/konitor_flutter-v$version" ]; then
-            echo "::error::Run this on the tag konitor_flutter-v$version (got $GITHUB_REF)"
+          if [ "$GITHUB_REF_TYPE" != "tag" ]; then
+            echo "::error::Run this on a release tag such as konitor-v1.0.0 (got $GITHUB_REF)"
             exit 1
           fi
+          .github/scripts/check-versions.sh "$GITHUB_REF_NAME"
 
       # Stores the short-lived pub.dev credentials that `dart pub publish` uses.
       - name: Set up Dart with pub.dev credentials

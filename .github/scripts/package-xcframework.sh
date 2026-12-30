@@ -10,6 +10,8 @@ root="$(cd "$(dirname "$0")/../.." && pwd)"
 framework="$root/libs/apple-sdk/build/XCFrameworks/release/Konitor.xcframework"
 
 [ -f "$framework/Info.plist" ] || { echo "error: $framework was not built" >&2; exit 1; }
+built=$(plutil -extract CFBundleShortVersionString raw "$framework/ios-arm64/Konitor.framework/Info.plist")
+[ "$built" = "$version" ] || { echo "error: the framework has version $built, not $version" >&2; exit 1; }
 [ ! -e "$target" ] || { echo "error: $target already exists" >&2; exit 1; }
 
 mkdir -p "$target"

@@ -1,4 +1,4 @@
-# Publishes the Kotlin artifacts of a root release (tag konitor-v*) to Maven Central and GitHub Packages.
+# Publishes the Kotlin artifacts of a release (tag konitor-v*) to Maven Central and GitHub Packages.
 # Called by release-please.yml; run it by hand to retry a release.
 name: Publish Kotlin
 
@@ -48,15 +48,10 @@ jobs:
         with:
           ref: ${{ inputs.tag }}
 
-      - name: Check that the tag matches VERSION_NAME
+      - name: Check that the tag matches every package
         env:
           TAG: ${{ inputs.tag }}
-        run: |
-          version=$(sed -n 's/^VERSION_NAME=//p' gradle.properties)
-          if [ "$TAG" != "konitor-v$version" ]; then
-            echo "::error::Tag $TAG does not match VERSION_NAME $version"
-            exit 1
-          fi
+        run: .github/scripts/check-versions.sh "$TAG"
 
       - name: Configure JDK
         uses: actions/setup-java@v6
@@ -93,15 +88,10 @@ jobs:
         with:
           ref: ${{ inputs.tag }}
 
-      - name: Check that the tag matches VERSION_NAME
+      - name: Check that the tag matches every package
         env:
           TAG: ${{ inputs.tag }}
-        run: |
-          version=$(sed -n 's/^VERSION_NAME=//p' gradle.properties)
-          if [ "$TAG" != "konitor-v$version" ]; then
-            echo "::error::Tag $TAG does not match VERSION_NAME $version"
-            exit 1
-          fi
+        run: .github/scripts/check-versions.sh "$TAG"
 
       - name: Configure JDK
         uses: actions/setup-java@v6

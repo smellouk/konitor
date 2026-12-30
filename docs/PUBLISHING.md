@@ -2,20 +2,26 @@
 
 Merging the release pull request publishes everything. Before the first release, do the [one-time setup](#one-time-setup).
 
-| Package | Where | Tag | Version comes from |
-|---|---|---|---|
-| Kotlin libraries, `io.github.smellouk.konitor:*` | Maven Central, GitHub Packages | `konitor-v1.0.0` | `VERSION_NAME` in `gradle.properties` |
-| `Konitor` for iOS (XCFramework) | Swift Package Manager, GitHub release | `1.0.0` | `VERSION_NAME` in `gradle.properties` |
-| `react-native-konitor` | npm | `react-native-konitor-v0.1.0` | `libs/ui/rn/package.json` |
-| `konitor_flutter` | pub.dev | `konitor_flutter-v0.1.0` | `libs/ui/flutter/pubspec.yaml` |
+All packages have the same version and are released together, from one tag such as `konitor-v1.0.0`.
+
+| Package | Where |
+|---|---|
+| Kotlin libraries, `io.github.smellouk.konitor:*` | Maven Central, GitHub Packages |
+| `Konitor` for iOS (XCFramework) | Swift Package Manager, GitHub release |
+| `react-native-konitor` | npm |
+| `konitor_flutter` | pub.dev |
+
+The version is `VERSION_NAME` in `gradle.properties`. npm and pub.dev need it in their own files too, so Release Please changes those in the same commit, and `.github/scripts/check-versions.sh` fails the checks and every publish job when one of them differs.
+
+The only package with a version code is the iOS framework. Its build number is calculated from the version: `1.2.3` becomes `10203`. Android libraries, npm, and pub.dev have no version code.
 
 ## How a release works
 
 1. Commits land on `main`. `feat` and `fix` commits cause a release; `chore`, `docs`, `test`, and `refactor` do not.
-2. [Release Please](https://github.com/googleapis/release-please) keeps a release pull request open with the next versions and changelogs. Do not edit versions by hand.
-3. Merging that pull request creates the tags and GitHub releases, then publishes in this order: Maven Central and the Swift package first, npm and pub.dev after them.
+2. [Release Please](https://github.com/googleapis/release-please) keeps a release pull request open with the next version and the changelog. Do not edit versions by hand.
+3. Merging that pull request creates the tag and the GitHub release, then publishes in this order: Maven Central and the Swift package first, npm and pub.dev after them.
 
-A commit counts for the package whose folder it changes. Commits that only touch `libs/ui/rn`, `libs/ui/flutter`, or the demos do not release the Kotlin libraries.
+A `feat` or `fix` in any package releases all of them, also those that did not change. Commits that only touch the demos do not cause a release.
 
 ### The Swift package
 
@@ -23,7 +29,7 @@ Swift Package Manager reads versions from plain tags such as `1.0.0`, and `Packa
 
 ### The Konitor version inside the React Native and Flutter packages
 
-Both packages contain a thin bridge. On Android, an app downloads the Konitor libraries from Maven Central when it is built. For iOS, the XCFramework is inside the package: the publish workflow downloads it from the GitHub release with `.github/scripts/fetch-xcframework.sh`. Both platforms use the version in the package's `android/build.gradle`, on the line marked `x-release-please-version`. A Kotlin release updates that line, but does not release the two packages. To ship a new Konitor version to React Native and Flutter users, merge a `fix(ui)` or `feat(ui)` commit that touches `libs/ui/rn` and `libs/ui/flutter`.
+Both packages contain a thin bridge. On Android, an app downloads the Konitor libraries from Maven Central when it is built. For iOS, the XCFramework is inside the package: the publish workflow downloads it from the GitHub release with `.github/scripts/fetch-xcframework.sh`. Both platforms use the version in the package's `android/build.gradle`, on the line marked `x-release-please-version`. It is the version of the release itself.
 
 ## One-time setup
 
@@ -64,12 +70,12 @@ pub.dev accepts automated uploads only for a package that already exists, so the
 2. When the Kotlin and Swift package jobs have finished, upload from the tag:
 
    ```bash
-   git fetch --tags && git switch --detach konitor_flutter-v0.1.0
+   git fetch --tags && git switch --detach konitor-v1.0.0
    .github/scripts/stage-flutter-package.sh /tmp/konitor_flutter
    cd /tmp/konitor_flutter && flutter pub publish
    ```
 
-3. On the package's Admin page, enable publishing from GitHub Actions: repository `smellouk/konitor`, tag pattern `konitor_flutter-v{{version}}`, and turn on publishing from `workflow_dispatch` events.
+3. On the package's Admin page, enable publishing from GitHub Actions: repository `smellouk/konitor`, tag pattern `konitor-v{{version}}`, and turn on publishing from `workflow_dispatch` events.
 
 Later versions need no secret and no manual step.
 
@@ -84,7 +90,7 @@ None of these commands upload anything.
 
 # iOS: packages the XCFramework, then builds an app with the Swift package (macOS)
 ./gradlew :libs:apple-sdk:assembleKonitorReleaseXCFramework --no-configuration-cache
-.github/scripts/package-xcframework.sh 0.0.0 /tmp/konitor_apple
+.github/scripts/package-xcframework.sh "$(sed -n 's/^VERSION_NAME=//p' gradle.properties)" /tmp/konitor_apple
 .github/scripts/check-swift-package.sh /tmp/konitor_apple
 
 # React Native: lists the files that would be uploaded

@@ -37,15 +37,12 @@ jobs:
         with:
           ref: ${{ inputs.tag }}
 
-      - name: Check that the tag matches VERSION_NAME
+      - name: Check that the tag matches every package
         env:
           TAG: ${{ inputs.tag }}
         run: |
-          version=$(sed -n 's/^VERSION_NAME=//p' gradle.properties)
-          if [ "$TAG" != "konitor-v$version" ]; then
-            echo "::error::Tag $TAG does not match VERSION_NAME $version"
-            exit 1
-          fi
+          .github/scripts/check-versions.sh "$TAG"
+          version="${TAG#konitor-v}"
           # A new build has another checksum, which would break the published package.
           if [ -n "$(git ls-remote --tags origin "refs/tags/$version")" ]; then
             echo "::error::The Swift package $version is already published"

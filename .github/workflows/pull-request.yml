@@ -1,5 +1,5 @@
 # Checks every pull request and every push to main.
-#   kotlin:       detekt, Android lint, JVM and Android unit tests, debug builds (Linux)
+#   kotlin:       one version for all packages, detekt, Android lint, JVM and Android unit tests, debug builds (Linux)
 #   apple:        macOS, iOS and tvOS simulator tests, Swift package, tvOS demo (macOS)
 #   packages:     publishes every Maven artifact to a local folder, without credentials (macOS)
 #   react-native: type check, lint and tests of the npm package and its demo
@@ -31,6 +31,9 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v7
+
+      - name: Check that all packages have the same version
+        run: .github/scripts/check-versions.sh
 
       - name: Configure JDK
         uses: actions/setup-java@v6
@@ -102,7 +105,8 @@ jobs:
 
       - name: Check the Swift package
         run: |
-          .github/scripts/package-xcframework.sh 0.0.0 "$RUNNER_TEMP/apple"
+          version=$(sed -n 's/^VERSION_NAME=//p' gradle.properties)
+          .github/scripts/package-xcframework.sh "$version" "$RUNNER_TEMP/apple"
           .github/scripts/check-swift-package.sh "$RUNNER_TEMP/apple"
 
       - name: Build the tvOS demo
@@ -177,7 +181,9 @@ jobs:
 
       - name: Check the package contents
         working-directory: libs/ui/rn
-        run: npm pack --dry-run
+        run: |
+          cp ../../../CHANGELOG.md .
+          npm pack --dry-run
 
       - name: Type check the demo
         run: npx --no-install tsc --noEmit
@@ -230,7 +236,7 @@ jobs:
           .github/scripts/stage-flutter-package.sh "$RUNNER_TEMP/konitor_flutter" --without-framework
           cd "$RUNNER_TEMP/konitor_flutter"
           # Release Please adds the changelog entry later, and pub.dev warns while it is missing.
-          version=$(sed -n 's/^version: *//p' pubspec.yaml)
+          version=$(sed -n 's/^version: *\([^ ]*\).*/\1/p' pubspec.yaml)
           grep -qF "$version" CHANGELOG.md || printf '\n## %s\n' "$version" >> CHANGELOG.md
           flutter pub get
           flutter pub publish --dry-run

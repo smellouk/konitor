@@ -22,29 +22,27 @@
         {
           "type": "generic",
           "path": "libs/ui/flutter/android/build.gradle"
+        },
+        {
+          "type": "generic",
+          "path": "libs/ui/flutter/pubspec.yaml"
+        },
+        {
+          "type": "json",
+          "path": "libs/ui/rn/package.json",
+          "jsonpath": "$.version"
+        },
+        {
+          "type": "json",
+          "path": "demos/react-native/package-lock.json",
+          "jsonpath": "$.packages['../../libs/ui/rn'].version"
         }
       ],
       "initial-version": "1.0.0",
       "exclude-paths": [
-        "libs/ui/rn",
-        "libs/ui/flutter",
         "demos",
         "konitor-demo"
       ]
-    },
-    "libs/ui/rn": {
-      "release-type": "node",
-      "package-name": "react-native-konitor",
-      "changelog-path": "CHANGELOG.md",
-      "component": "react-native-konitor",
-      "initial-version": "0.1.0"
-    },
-    "libs/ui/flutter": {
-      "release-type": "dart",
-      "package-name": "konitor_flutter",
-      "component": "konitor_flutter",
-      "initial-version": "0.1.0",
-      "changelog-path": "CHANGELOG.md"
     }
   }
 }

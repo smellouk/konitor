@@ -1,6 +1,6 @@
 {
   "name": "react-native-konitor",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "description": "Konitor performance monitoring for React Native — TurboModule library exposing CPU, FPS, memory, network, and overlay UI",
   "main": "src/index.ts",
   "types": "src/index.ts",
@@ -21,7 +21,13 @@
     "tsc": "tsc --noEmit",
     "prepublishOnly": "test -f ios/Konitor.xcframework/Info.plist"
   },
-  "keywords": ["react-native", "performance", "monitoring", "konitor", "turbomodule"],
+  "keywords": [
+    "react-native",
+    "performance",
+    "monitoring",
+    "konitor",
+    "turbomodule"
+  ],
   "author": "smellouk <s.mellouk@live.com>",
   "license": "Apache-2.0",
   "homepage": "https://github.com/smellouk/konitor",

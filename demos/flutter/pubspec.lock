@@ -97,7 +97,7 @@ packages:
       path: "../../libs/ui/flutter"
       relative: true
     source: path
-    version: "0.1.0"
+    version: "1.0.0"
   lints:
     dependency: transitive
     description:

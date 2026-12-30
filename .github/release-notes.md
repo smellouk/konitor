@@ -44,3 +44,21 @@ The package becomes available a few minutes after the release, when the framewor
 ### Direct XCFramework download
 
 [Konitor.xcframework.zip](https://github.com/smellouk/konitor/releases/download/konitor-v{{version}}/Konitor.xcframework.zip)
+
+### React Native
+
+```bash
+npm install react-native-konitor@{{version}}
+```
+
+Then run `pod install` in your `ios/` folder. React Native 0.73 or later with the New Architecture is required.
+
+### Flutter
+
+```bash
+flutter pub add konitor_flutter:^{{version}}
+```
+
+Android needs `minSdk` 21 or later, and iOS needs 14.0 or later.
+
+The React Native and Flutter packages contain the native Konitor framework for iOS.
