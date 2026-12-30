@@ -2,6 +2,10 @@ import com.adarshr.gradle.testlogger.TestLoggerExtension
 import com.adarshr.gradle.testlogger.theme.ThemeType
 import io.gitlab.arturbosch.detekt.Detekt
 import io.gitlab.arturbosch.detekt.DetektCreateBaselineTask
+import org.jetbrains.kotlin.gradle.targets.js.nodejs.NodeJsRootExtension
+import org.jetbrains.kotlin.gradle.targets.js.nodejs.NodeJsRootPlugin
+import org.jetbrains.kotlin.gradle.targets.js.yarn.YarnPlugin
+import org.jetbrains.kotlin.gradle.targets.js.yarn.YarnRootExtension
 import java.lang.System.getenv as Env
 
 plugins {
@@ -45,6 +49,27 @@ allprojects {
         testLoggerConfig {
             theme = ThemeType.MOCHA
         }
+    }
+}
+
+// The Kotlin plugin chooses the npm tools that bundle and test the JS targets. These replace the
+// versions with known security problems. Remove an entry once the plugin's own version is newer,
+// and run `./gradlew kotlinUpgradeYarnLock` after a change.
+plugins.withType<NodeJsRootPlugin> {
+    the<NodeJsRootExtension>().versions.apply {
+        webpack.version = "5.114.5"
+        webpackDevServer.version = "5.2.6"
+    }
+}
+plugins.withType<YarnPlugin> {
+    the<YarnRootExtension>().apply {
+        resolution("**/mocha/diff", "8.0.3")
+        resolution("**/mocha/glob", "15.0.20")
+        resolution("**/mocha/minimatch", "11.0.31")
+        resolution("**/mocha/serialize-javascript", "7.1.7")
+        resolution("**/karma-webpack/minimatch", "11.0.31")
+        resolution("**/sockjs/uuid", "11.1.1")
+        resolution("websocket-driver", "0.8.3")
     }
 }
 
